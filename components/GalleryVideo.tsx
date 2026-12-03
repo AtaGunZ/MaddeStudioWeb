@@ -30,6 +30,8 @@ export const GalleryVideo: React.FC<{ item: VideoItem; isWide: boolean; language
     // visible and keep playing; looping clips play only while on screen, so a long page never
     // decodes a stack of videos at once (matters most on phones).
     const [near, setNear] = useState(false);
+    // iOS Low Power Mode and some browsers refuse autoplay; then show native controls so a tap starts it
+    const [blocked, setBlocked] = useState(false);
     useEffect(() => {
         const video = videoRef.current;
         if (!video) return;
@@ -37,7 +39,7 @@ export const GalleryVideo: React.FC<{ item: VideoItem; isWide: boolean; language
         nearObs.observe(video);
         let started = false;
         const playObs = new IntersectionObserver(([e]) => {
-            if (e.isIntersecting) { video.play().catch(() => {}); started = true; }
+            if (e.isIntersecting) { video.play().then(() => setBlocked(false)).catch((err) => { if (err?.name === 'NotAllowedError') setBlocked(true); }); started = true; }
             else if (!(item.playOnView && started) && video.muted) video.pause();
         }, { threshold: 0.25 });
         playObs.observe(video);
@@ -65,7 +67,7 @@ export const GalleryVideo: React.FC<{ item: VideoItem; isWide: boolean; language
 
     return (
         <div className={`relative overflow-hidden w-full ${item.customAspect ? item.customAspect : (isWide ? 'aspect-[16/9]' : 'aspect-[4/5] md:aspect-[3/4]')}`}>
-            <video ref={videoRef} src={near ? item.src : undefined} poster={item.poster} preload={near ? 'auto' : 'none'} loop={item.loop ?? true} muted={muted} playsInline className="w-full h-full object-cover" />
+            <video ref={videoRef} src={near ? item.src : undefined} poster={item.poster} preload={near ? 'auto' : 'none'} loop={item.loop ?? true} muted={muted} playsInline controls={blocked} className="w-full h-full object-cover" />
             {item.soundToggle && (
                 <button
                     onClick={toggleSound}
