@@ -255,7 +255,8 @@ export const SERVICE_TRANSLATIONS: Record<string, ContentText> = {
   "Video Editing": { [Language.EN]: "Video Editing", [Language.TR]: "Video Kurgu" },
   "Prompt Engineering": { [Language.EN]: "Prompt Engineering", [Language.TR]: "Prompt Mühendisliği" },
   "Product Visualization": { [Language.EN]: "Product Visualization", [Language.TR]: "Ürün Görselleştirme" },
-  "Poster Design": { [Language.EN]: "Poster Design", [Language.TR]: "Afiş Tasarımı" }
+  "Poster Design": { [Language.EN]: "Poster Design", [Language.TR]: "Afiş Tasarımı" },
+  "Anamorphic LED": { [Language.EN]: "Anamorphic LED", [Language.TR]: "Anamorfik LED" }
 };
 
 export const SERVICES: Service[] = [
@@ -295,6 +296,54 @@ export const SERVICES: Service[] = [
 ];
 
 export const PROJECTS: Project[] = [
+  {
+    id: 'kuzey-masali',
+    title: 'Kuzey Masalı',
+    description: {
+      [Language.EN]: "A 15-second anamorphic 3D film for two corner LED screens in Ankara, made for the Kuzey Masalı winter festival.",
+      [Language.TR]: "Kuzey Masalı kış festivali için Ankara'daki iki köşe LED ekrana 15 saniyelik anamorfik 3D film."
+    },
+    image: '/works/Kuzey_Masali/hero.webp',
+    heroFit: 'cover',
+    client: "Kuzey Masalı, ATO Congresium",
+    year: "2026",
+    services: ["Anamorphic LED", "3D Motion Design", "CGI", "Art Direction"],
+    challenge: {
+      [Language.EN]: "Kuzey Masalı is a new winter festival at ATO Congresium, 18 to 27 December. It is announced on two curved corner LED screens in the city: one above the Güvenpark metro exit, about 9 metres up, and one on a rooftop on Soysal, about 30 metres up. People see them from the street, from below and on the move. The film had to read as real depth in a few seconds, carry the festival's storybook world and end on the name, dates and venue.",
+      [Language.TR]: "Kuzey Masalı, 18-27 Aralık'ta ATO Congresium'da ilk kez düzenlenen bir kış festivali. Duyurusu şehirdeki iki kavisli köşe LED ekranda yapılıyor: biri Güvenpark metro çıkışında yerden yaklaşık 9 metrede, diğeri Soysal'da bir çatıda yaklaşık 30 metrede. İnsanlar ekranı sokaktan, aşağıdan ve yürürken görüyor. Filmin birkaç saniyede gerçek derinlik gibi okunması, festivalin masal dünyasını taşıması ve ad, tarih ve mekânla bitmesi gerekiyordu."
+    },
+    solution: {
+      [Language.EN]: "A storybook opens inside a gold frame, a ribbon of northern light runs out of it, a snowy town wakes up and a girl on a sled rides to the corner as the festival name settles in. The scene was blocked out in Blender with the houses built from the architect's own festival drawings; the hero models started as AI concepts and Tripo meshes and were cleaned up by hand, the snow was shaped by hand in Blender, and the sled rider's final jump is an AI clip set into the 3D scene. Lighting, aurora and atmosphere were finished in Unreal Engine 5. Everything is rendered from one eye point below the screen and mapped onto the screen's pixel layout, so the frame looks like a box in the building rather than an image on it.",
+      [Language.TR]: "Altın bir çerçevenin içinde masal kitabı açılıyor, içinden bir kuzey ışığı şeridi çıkıyor, karlı bir kasaba uyanıyor ve kızaklı bir kız köşeye kayarken festivalin adı yerine oturuyor. Sahne Blender'da blockout olarak kuruldu; evler mimarın festival çizimlerinden üretildi. Ana modeller AI konsepti ve Tripo ile başlayıp elle düzeltildi, kar Blender'da elle şekillendirildi, kızakçının son sıçraması 3D sahneye yerleştirilmiş bir AI klibi. Işık, kuzey ışığı ve atmosfer Unreal Engine 5'te bitirildi. Her şey ekranın altındaki tek bir bakış noktasından render alınıp ekranın piksel düzenine aktarıldı; böylece çerçeve binanın üstünde bir görüntü değil, binanın içinde bir kutu gibi görünüyor."
+    },
+    gallery: [
+      {
+        type: 'video',
+        src: '/works/Kuzey_Masali/film.mp4',
+        poster: '/works/Kuzey_Masali/video_poster.webp',
+        autoPlay: true,
+        loop: true,
+        muted: true,
+        playOnView: true,
+        colSpan: 2
+      },
+      { type: 'image', src: '/works/Kuzey_Masali/1.webp', colSpan: 1 },
+      { type: 'image', src: '/works/Kuzey_Masali/2.webp', colSpan: 1 },
+      { type: 'image', src: '/works/Kuzey_Masali/3.webp', colSpan: 1 },
+      { type: 'image', src: '/works/Kuzey_Masali/4.webp', colSpan: 1 },
+      {
+        type: 'text',
+        title: { [Language.EN]: "From blockout to screen", [Language.TR]: "Blockout'tan ekrana" },
+        content: {
+          [Language.EN]: "The storyboard was rendered straight from the Blender blockout, so timing, camera and the eye point were agreed before any final asset existed. The models below were then built to that plan.",
+          [Language.TR]: "Storyboard doğrudan Blender blockout'undan render alındı; zamanlama, kamera ve bakış noktası son asset'ler yapılmadan önce onaylandı. Aşağıdaki modeller bu plana göre üretildi."
+        },
+        colSpan: 2
+      },
+      { type: 'image', src: '/works/Kuzey_Masali/storyboard.webp', colSpan: 2 },
+      { type: 'image', src: '/works/Kuzey_Masali/models.webp', colSpan: 2 }
+    ]
+  },
   {
     id: 'sudi-reels',
     title: 'Sudi Reels',
