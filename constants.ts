@@ -305,6 +305,7 @@ export const PROJECTS: Project[] = [
     },
     image: '/works/Kuzey_Masali/hero.webp',
     heroFit: 'cover',
+    heroVideo: { src: '/works/Kuzey_Masali/film.mp4', poster: '/works/Kuzey_Masali/video_poster.webp', aspect: '1920 / 1072' },
     client: "Kuzey Masalı, ATO Congresium",
     year: "2026",
     services: ["Anamorphic LED", "3D Motion Design", "CGI", "Art Direction"],
@@ -317,16 +318,6 @@ export const PROJECTS: Project[] = [
       [Language.TR]: "Altın bir çerçevenin içinde masal kitabı açılıyor, içinden bir kuzey ışığı şeridi çıkıyor, karlı bir kasaba uyanıyor ve kızaklı bir kız köşeye kayarken festivalin adı yerine oturuyor. Sahne Blender'da blockout olarak kuruldu; evler mimarın festival çizimlerinden üretildi. Ana modeller AI konsepti ve Tripo ile başlayıp elle düzeltildi, kar Blender'da elle şekillendirildi, kızakçının son sıçraması 3D sahneye yerleştirilmiş bir AI klibi. Işık, kuzey ışığı ve atmosfer Unreal Engine 5'te bitirildi. Her şey ekranın altındaki tek bir bakış noktasından render alınıp ekranın piksel düzenine aktarıldı; böylece çerçeve binanın üstünde bir görüntü değil, binanın içinde bir kutu gibi görünüyor."
     },
     gallery: [
-      {
-        type: 'video',
-        src: '/works/Kuzey_Masali/film.mp4',
-        poster: '/works/Kuzey_Masali/video_poster.webp',
-        autoPlay: true,
-        loop: true,
-        muted: true,
-        playOnView: true,
-        colSpan: 2
-      },
       { type: 'image', src: '/works/Kuzey_Masali/1.webp', colSpan: 1 },
       { type: 'image', src: '/works/Kuzey_Masali/2.webp', colSpan: 1 },
       { type: 'image', src: '/works/Kuzey_Masali/3.webp', colSpan: 1 },

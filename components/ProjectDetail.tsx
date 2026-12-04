@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { PROJECTS, TEXTS, SERVICE_TRANSLATIONS } from '../constants';
-import { Language } from '../types';
+import { Language, Project } from '../types';
 import { ProjectCaseStudy } from './ProjectCaseStudy';
 import { SudiCaseStudy } from './SudiCaseStudy';
 import { WizepodAICaseStudy } from './WizepodAICaseStudy';
@@ -27,6 +27,30 @@ interface ProjectDetailProps {
 const titleSize = (title: string) => {
     const n = Math.max(...title.split(/\s+/).map(w => w.length)) * 0.53;
     return { '--h1': `min(3.75rem, calc((100vw - 96px) / ${n}))`, '--h1md': `min(8rem, calc((100vw - 192px) / ${n}))` } as React.CSSProperties;
+};
+
+// Hero film: shown whole at its own aspect (never cropped), capped so it fits the screen height,
+// muted autoplay loop. If the browser refuses autoplay (iOS Low Power Mode), native controls appear.
+const HeroVideo: React.FC<{ video: NonNullable<Project['heroVideo']> }> = ({ video }) => {
+    const ref = useRef<HTMLVideoElement>(null);
+    const [blocked, setBlocked] = useState(false);
+    useEffect(() => {
+        const v = ref.current;
+        if (!v) return;
+        v.muted = true;
+        v.play().then(() => setBlocked(false)).catch((err) => { if (err?.name === 'NotAllowedError') setBlocked(true); });
+    }, [video.src]);
+    return (
+        <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 1.2, ease: 'easeOut' }}
+            className="mx-auto overflow-hidden rounded-sm md:rounded-lg bg-black"
+            style={{ aspectRatio: video.aspect, width: `min(100%, calc(85vh * (${video.aspect})))` }}
+        >
+            <video ref={ref} src={video.src} poster={video.poster} autoPlay muted loop playsInline preload="auto" controls={blocked} className="w-full h-full object-contain" />
+        </motion.div>
+    );
 };
 
 const LINE_FADE = 'linear-gradient(to bottom, #000 calc(var(--line, 100vh) - 40px), rgba(0,0,0,0.07) calc(var(--line, 100vh) + 50px))';
@@ -175,6 +199,11 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ language }) => {
 
             {/* Full Image Hero */}
             {project.id !== 'north-keyboard' && project.id !== 'octopus-bridge' && project.id !== 'acl-reconstruction' && project.id !== 'age-soft' && project.id !== 'hiltar-sutas' && project.id !== 'sudi-reels' && project.id !== 'poster' && (
+                project.heroVideo ? (
+                <div className="relative z-10 w-full mb-4 md:mb-8 px-6 md:px-12">
+                    <HeroVideo video={project.heroVideo} />
+                </div>
+                ) : (
                 <div className="relative z-10 w-full h-[60vh] md:h-[80vh] overflow-hidden mb-4 md:mb-8 px-6 md:px-12">
                     <motion.img
                         initial={{ scale: 1.1, opacity: 0 }}
@@ -186,6 +215,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ language }) => {
                         className={`w-full h-full ${project.heroFit === 'contain' ? 'object-contain p-12 bg-neutral-900 dark:bg-black' : 'object-cover'} rounded-sm md:rounded-lg`}
                     />
                 </div>
+                )
             )}
 
             <DividerBudget.Provider value={budget}>

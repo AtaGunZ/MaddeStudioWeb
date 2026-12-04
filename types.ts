@@ -17,6 +17,7 @@ export interface Project {
   heroFit?: 'cover' | 'contain';
   heroPosition?: string; // object-position for cover crops, e.g. '50% 75%'
   hero_bg?: string;
+  heroVideo?: { src: string; poster?: string; aspect: string }; // plays in place of the hero image, uncropped
   client: string;
   clientLogo?: string;
   year: string;
