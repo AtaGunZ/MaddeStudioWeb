@@ -7,7 +7,8 @@ import { GLYPHS } from './worksGlyphs';
 // The words are set as in the light study: Helvetica Neue Black Condensed outlines bent around the sun
 // (log-polar, so each letter keeps its shape and only grows with its distance from the sun), filling their
 // corridor. Letters fly out from behind the sun one by one, outermost first, stretched like streaks of light
-// while fast, and the word settles with a small recoil. Hovering a corridor springs it open; choosing one
+// while fast, and the word settles with a small recoil. A round arrow after each word marks it as a link; arcs inside
+// the sun show it turning. Hovering a corridor slowly widens it and fades the others; choosing one
 // sends the letters out past the edge and draws the rays back into the sun before onSelect runs.
 // Thin RGB slivers come from coloured copies drawn a step around the sun.
 
@@ -24,7 +25,7 @@ const D2R = Math.PI / 180;
 const LAYERS = [                 // drawn outer to inner; k: step around the sun (+ is counter-clockwise)
   { col: '#2430FF', k: 2 }, { col: '#FF2020', k: -2 }, { col: '#1EE4FF', k: 1 }, { col: '#FFE620', k: -1 }, { col: '', k: 0 }];
 const LO = 5, HI = 86;                        // the corridors sit between these angles (degrees up from the horizontal)
-const CER = 3.6, CER_ON = 6.5, CER_OFF = 2.4; // dark margin each side of a word (degrees): at rest, hovered, while another is hovered
+const CER = 3.6, CER_ON = 5.2, CER_OFF = 3.0; // dark margin each side of a word (degrees): at rest, hovered, while another is hovered
 const GAP_MIN = 9, CAP_MAX = 22;              // narrowest ray block between corridors, tallest letters (degrees)
 const PAY = 0.95, IZ = 0.02, STEP = 0.05;     // how far a word runs to the edge; letter spacing and edge subdivision (cap heights)
 const DIN = 0.6, STG = 0.067, NT = 0.47;      // a letter's flight out of the sun, delay between letters, the word's recoil (s)
@@ -32,6 +33,8 @@ const SMAX = 2.8, INCE = 0.35;                // a fast letter stretches up to 1
 const TEP = 0.4, TT = 0.1, TW = 0.4;          // recoil: amplitude (cap heights), decay, period (s)
 const DEX = 0.5, SX = 0.027;                  // exit: a letter's flight past the edge, delay between letters (s)
 const DLH = 0.002, DLV = 0.05;                // RGB on the letters: radial step (log), more while fast
+const SUNARC = [[8, 16, 0.84], [52, 22, 0.8], [98, 18, 0.86], [140, 14, 0.82], [196, 20, 0.85], [250, 16, 0.8], [300, 22, 0.84]];   // arcs inside the sun: start, length (degrees), radius (share)
+const SPIN = 5;                               // the sun turns this many degrees a second, clockwise
 
 const c01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const inOut = (u: number) => { u = c01(u); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
@@ -107,14 +110,15 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
     };
     let W = 0, H = 0, top = 0, raf = 0, exitAt = -1, chosen = -1, done = false, kick = -1e9, lastHover = -1;
     let cor: Corridor[] = [];
-    const margin = [0, 1, 2].map(() => new Tween(CER, backOut));
-    const bump = [-1e9, -1e9, -1e9];
+    const margin = [0, 1, 2].map(() => new Tween(CER, inOut));
+    const hovT = [0, 1, 2].map(() => new Tween(0, inOut)), dimT = [0, 1, 2].map(() => new Tween(0, inOut));   // under the pointer; faded back
 
     // the sun: large, in the corner, its lower left part off the page
     const geo = () => {
       const g = Math.max(90, Math.min(330, H * 0.25, W * 0.4));
       return { g, cx: g * 0.5, cy: H - g * 0.24, R0: g * 1.09, r0: g * 1.16 };
     };
+    const btnR = () => Math.max(14, Math.min(20, geo().g * 0.07));   // the round arrow after each word
     // distance from the sun to the edge along angle a (degrees); words stop below the navigation bar
     const reach = (a: number) => {
       const { cx, cy } = geo(); const c = Math.cos(a * D2R), s = Math.sin(a * D2R);
@@ -125,7 +129,7 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
       const { r0 } = geo(); let cw = 0.3;
       for (let i = 0; i < 4; i++) {
         const half = cw / 2 / D2R, R = Math.min(reach(a - half), reach(a + half));
-        cw = Math.max(0.02, Math.min(CAP_MAX * D2R, Math.log(PAY * R / r0) / len));
+        cw = Math.max(0.02, Math.min(CAP_MAX * D2R, Math.log(PAY * (R - 2 * btnR() - 12) / r0) / len));
       }
       return cw;
     };
@@ -165,13 +169,15 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
       const { g, cx, cy, R0, r0 } = geo();
       const fg = L.dark ? '#F5F5F7' : '#121212';
       const hov = exitAt >= 0 ? chosen : L.hover;
-      if (hov !== lastHover) { if (hov >= 0 && exitAt < 0) bump[hov] = t; lastHover = hov; kick = t; }
+      if (hov !== lastHover) { lastHover = hov; kick = t; }
       margin.forEach((tw, i) => {
         const goal = hov < 0 ? CER : (i === hov ? CER_ON : CER_OFF);
-        if (reduce) { tw.a = tw.b = goal; } else tw.to(goal, t, 0.6);
+        if (reduce) { tw.a = tw.b = goal; } else tw.to(goal, t, 1.0);
       });
+      hovT.forEach((tw, i) => { const goal = i === hov ? 1 : 0; if (reduce) { tw.a = tw.b = goal; } else tw.to(goal, t, 0.5); });
+      dimT.forEach((tw, i) => { const goal = hov >= 0 && i !== hov ? 1 : 0; if (reduce) { tw.a = tw.b = goal; } else tw.to(goal, t, 0.7); });
       const edge = cor.map((c, i) => c.cap / 2 + margin[i].v(t));
-      const fr = reduce ? 0.07 : 0.07 + 0.25 * Math.exp(-(t - kick) * 2.4) + 0.55 * Math.exp(-Math.max(0, t) * 1.1);   // RGB step (degrees)
+      const fr = reduce ? 0.07 : 0.07 + 0.06 * Math.exp(-(t - kick) * 1.5) + 0.55 * Math.exp(-Math.max(0, t) * 1.1);   // RGB step (degrees)
       const ex = (d: number) => (exitAt < 0 ? 0 : inOut((t - exitAt - 0.1 - d) / 0.55));                                // rays drawn back
       const Lmax = Math.hypot(W, H) * 1.1;
       const sunS = reduce ? 1 : backOut((t - 0.05) / 0.5);
@@ -195,7 +201,7 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
       const LG = Math.log(g / r0);
       const state = cor.map((c, ci) => {
         const n = c.wd.L.length, tw = t - (0.55 + ci * 0.3);
-        const rk = tepme(tw - NT, TEP, TT, TW) + tepme(t - bump[ci], 0.22, TT, TW);
+        const rk = tepme(tw - NT, TEP, TT, TW);
         const xd = exitAt < 0 ? -1 : exitAt + (ci === chosen ? 0.16 : 0);
         return c.wd.L.map((Lt, i) => {
           const ue = c01((tw - (n - 1 - i) * STG) / DIN), e = 1 - Math.pow(1 - ue, 4);
@@ -238,9 +244,9 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
         }
         ctx.fill();
         cor.forEach((_, ci) => {
-          const dim = hov >= 0 && hov !== ci;
-          if (dim && ly.k !== 0) return;
-          ctx.globalAlpha = dim ? 0.38 : 1;
+          const dv = dimT[ci].v(t), al = ly.k ? 1 - dv : 1 - 0.62 * dv;   // a word away from the pointer fades back, its colours first
+          if (al <= 0.01) return;
+          ctx.globalAlpha = al;
           wordPath(ci, ly.k);
           ctx.globalAlpha = 1;
         });
@@ -251,6 +257,37 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
         const off = -ly.k * fr * 0.05 * g;
         ctx.beginPath(); ctx.arc(cx + off * 0.707, cy - off * 0.707, g * sunS, 0, Math.PI * 2); ctx.fill();
       }
+      // the sun turns slowly: a few arcs inside it, cut in the background colour
+      const bg = L.dark ? '#121212' : '#E2E1E1';
+      ctx.strokeStyle = bg; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, g * 0.013);
+      ctx.globalAlpha = c01((t - 0.3) / 0.6);
+      const rot = reduce ? 0 : -t * SPIN;
+      for (const [s0, len, rr] of SUNARC) {
+        const s = (s0 + rot) * D2R;
+        ctx.beginPath(); ctx.arc(cx, cy, g * sunS * rr, -s - len * D2R, -s); ctx.stroke();
+      }
+      // after each word a round arrow says it can be opened; it fills under the pointer
+      const br = btnR();
+      cor.forEach((c, ci) => {
+        const tw = t - (0.55 + ci * 0.3), hv = hovT[ci].v(t);
+        let al = c01((tw - DIN * 0.7) / 0.5) * (1 - 0.62 * dimT[ci].v(t));
+        if (exitAt >= 0) al *= 1 - c01((t - exitAt) / 0.2);
+        if (al <= 0.01) return;
+        const th = c.a * D2R, ux = Math.cos(th), uy = -Math.sin(th);
+        const rb = r0 * Math.exp(c.cw * c.wd.W) + 12 + br, X = cx + rb * ux, Y = cy + rb * uy;
+        ctx.lineWidth = 1.5;
+        if (hv > 0) { ctx.globalAlpha = al * hv; ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(X, Y, br, 0, Math.PI * 2); ctx.fill(); }
+        ctx.globalAlpha = al; ctx.strokeStyle = fg; ctx.beginPath(); ctx.arc(X, Y, br, 0, Math.PI * 2); ctx.stroke();
+        const L2 = br * 0.42, hd = br * 0.28, px = -uy, py = ux;          // arrow along the corridor, pointing out
+        const arrow = () => {
+          ctx.beginPath(); ctx.moveTo(X - ux * L2, Y - uy * L2); ctx.lineTo(X + ux * L2, Y + uy * L2);
+          ctx.moveTo(X + ux * (L2 - hd) + px * hd, Y + uy * (L2 - hd) + py * hd); ctx.lineTo(X + ux * L2, Y + uy * L2);
+          ctx.lineTo(X + ux * (L2 - hd) - px * hd, Y + uy * (L2 - hd) - py * hd); ctx.stroke();
+        };
+        ctx.globalAlpha = al * (1 - hv); ctx.strokeStyle = fg; arrow();
+        if (hv > 0) { ctx.globalAlpha = al * hv; ctx.strokeStyle = bg; arrow(); }
+      });
+      ctx.globalAlpha = 1;
       if (exitAt >= 0 && !done && t - exitAt > 0.85) { done = true; const id = L.parts[cor[chosen].part]?.id; if (id) L.onSelect(id); }
     };
 
