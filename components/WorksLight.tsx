@@ -34,7 +34,7 @@ const TEP = 0.4, TT = 0.1, TW = 0.4;          // recoil: amplitude (cap heights)
 const DEX = 0.5, SX = 0.027;                  // exit: a letter's flight past the edge, delay between letters (s)
 const DLH = 0.002, DLV = 0.05;                // RGB on the letters: radial step (log), more while fast
 const SUNBAND = [[10, 34], [72, 22], [124, 40], [200, 28], [262, 36], [318, 20]];   // marks inside the sun: start, length (degrees)
-const SUN_MARK: 'band' | 'crescent' | 'none' = 'band';   // square-cut bands like the rays, pointed crescents, or a plain sun
+const SUN_MARK = 'band' as 'band' | 'crescent' | 'none';   // square-cut bands like the rays, pointed crescents, or a plain sun
 const SPIN = 5;                               // the sun turns this many degrees a second, clockwise
 
 const c01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
