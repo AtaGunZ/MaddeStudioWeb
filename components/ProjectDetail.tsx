@@ -142,11 +142,11 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ language }) => {
                     >
                         {/* Title and Metadata */}
                         <div className="md:col-span-12 flex flex-col items-center text-center relative z-20">
-                            <h1 className="text-[#3f3f3f] dark:text-madde-white text-[length:var(--h1)] md:text-[length:var(--h1md)] leading-[1.05] font-bold tracking-tighter mb-8 md:mb-12" style={titleSize(project.title)}>
+                            <h1 className="text-madde-black dark:text-madde-white text-[length:var(--h1)] md:text-[length:var(--h1md)] leading-[1.05] font-bold tracking-tighter mb-8 md:mb-12" style={titleSize(project.title)}>
                                 {project.title}
                             </h1>
 
-                            <div className="flex flex-wrap justify-center items-center gap-8 md:gap-16 text-sm font-mono uppercase tracking-widest text-madde-gray dark:text-gray-400">
+                            <div className="flex flex-wrap justify-center items-center gap-8 md:gap-16 text-sm font-mono uppercase tracking-widest text-madde-black/80 dark:text-madde-white/85">
                                 {project.clientLogo ? (
                                     <img loading="lazy" decoding="async"
                                         src={project.clientLogo}
