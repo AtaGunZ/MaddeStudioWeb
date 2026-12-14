@@ -307,7 +307,7 @@ export const PROJECTS: Project[] = [
     heroFit: 'cover',
     heroVideo: { src: '/works/Kuzey_Masali/film_full.mp4', poster: '/works/Kuzey_Masali/video_poster.webp', aspect: '1920 / 1072', caption: { [Language.EN]: "On screen in Ankara: above the Güvenpark metro exit, about 9 m up · on a rooftop on Soysal, about 30 m up", [Language.TR]: "Ankara'da yayında: Güvenpark metro çıkışı, yerden yaklaşık 9 m · Soysal'da bir çatı, yaklaşık 30 m" } },
     extraVideos: [
-      { src: '/works/Kuzey_Masali/kizilay_onsite_v2.mp4', poster: '/works/Kuzey_Masali/kizilay_onsite_v2_poster.webp', aspect: '1080 / 1350', caption: { [Language.EN]: "Filmed on site in Kızılay", [Language.TR]: "Kızılay'da yerinde çekim" } },
+      { src: '/works/Kuzey_Masali/kizilay_onsite_v3.mp4', poster: '/works/Kuzey_Masali/kizilay_onsite_v3_poster.webp', aspect: '1080 / 1350', caption: { [Language.EN]: "Filmed on site in Kızılay", [Language.TR]: "Kızılay'da yerinde çekim" } },
       { src: '/works/Kuzey_Masali/film_vertical.mp4', poster: '/works/Kuzey_Masali/vertical_poster.webp', aspect: '1152 / 4608' }
     ],
     client: "Kuzey Masalı, ATO Congresium",
