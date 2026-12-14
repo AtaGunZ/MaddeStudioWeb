@@ -41,6 +41,10 @@ const inOut = (u: number) => { u = c01(u); return u < 0.5 ? 4 * u * u * u : 1 - 
 const outC = (u: number) => 1 - Math.pow(1 - c01(u), 3);
 const backOut = (u: number) => { u = c01(u); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
 const tepme = (t: number, A: number, T: number, P: number) => (t > 0 ? A * Math.exp(-t / T) * Math.sin(2 * Math.PI * t / P) : 0);   // damped spring
+const mix = (a: string, b: string, u: number) => {   // two #rrggbb colours, u of the way from a to b
+  const c = (h: string, i: number) => parseInt(h.slice(1 + 2 * i, 3 + 2 * i), 16);
+  return `rgb(${[0, 1, 2].map(i => Math.round(c(a, i) + (c(b, i) - c(a, i)) * u)).join(',')})`;
+};
 const rnd = (i: number) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 class Tween {
@@ -244,11 +248,12 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
         }
         ctx.fill();
         cor.forEach((_, ci) => {
-          const dv = dimT[ci].v(t), al = ly.k ? 1 - dv : 1 - 0.62 * dv;   // a word away from the pointer fades back, its colours first
-          if (al <= 0.01) return;
-          ctx.globalAlpha = al;
+          // a word away from the pointer fades back: its colours go, its body turns grey (opaque, so no colour shows through)
+          const dv = dimT[ci].v(t);
+          if (ly.k) { if (dv >= 0.99) return; ctx.globalAlpha = 1 - dv; }
+          else if (dv > 0) ctx.fillStyle = mix(fg, L.dark ? '#121212' : '#E2E1E1', 0.62 * dv);
           wordPath(ci, ly.k);
-          ctx.globalAlpha = 1;
+          ctx.globalAlpha = 1; ctx.fillStyle = ly.col || fg;
         });
       }
       // the sun on top: letters come out from behind it; red leans to the open side, blue to the corner
