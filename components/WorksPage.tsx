@@ -27,7 +27,8 @@ export const WorksPage: React.FC<WorksPageProps> = ({ language, part: partId }) 
 
   if (!part) {
     return (
-      <section key="works-entry" className="relative h-[100svh] min-h-[520px] pt-[64px] md:pt-[96px]">
+      <section key="works-entry" className="relative h-[100svh] min-h-[520px]">
+        {/* full height from the very top: the rays run on under the glass navigation bar */}
         <div className="relative w-full h-full">
           <WorksLight
             parts={PARTS}
@@ -35,7 +36,7 @@ export const WorksPage: React.FC<WorksPageProps> = ({ language, part: partId }) 
             onSelect={id => navigate(`/works/${id}`)}
             ariaLabel={language === Language.EN ? 'Parts of the work' : 'İşin bölümleri'}
           />
-          <p className="absolute right-5 md:right-12 bottom-6 md:bottom-10 font-mono text-[11px] uppercase tracking-widest text-white mix-blend-difference pointer-events-none">
+          <p className="hidden md:block absolute right-12 bottom-10 font-mono text-[11px] uppercase tracking-widest text-white mix-blend-difference pointer-events-none">
             {language === Language.EN ? 'Works · choose a light' : 'İşler · bir ışık seç'}
           </p>
         </div>

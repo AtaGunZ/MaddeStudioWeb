@@ -36,6 +36,9 @@ export const Navbar: React.FC = () => {
     setIsMobileMenuOpen(false);
   }, [location.pathname]);
 
+  // the Works entry draws light right under the bar, so there it is glass from the start, not only after a scroll
+  const glass = scrolled || location.pathname.replace(/\/$/, '') === '/works';
+
   const isActive = (path: string) =>
     path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
 
@@ -48,7 +51,7 @@ export const Navbar: React.FC = () => {
         className="fixed top-0 left-0 right-0 z-50"
       >
         {/* phones get a near-solid bar: a backdrop blur there re-blurs the page under it on every scroll frame */}
-        <div className={`relative transition-colors duration-500 ${scrolled ? 'bg-madde-paper/95 dark:bg-madde-black/95 md:bg-madde-paper/60 md:dark:bg-madde-black/60 md:backdrop-blur-lg' : 'bg-transparent'}`}>
+        <div className={`relative transition-colors duration-500 ${glass ? (scrolled ? 'bg-madde-paper/95 dark:bg-madde-black/95 md:bg-madde-paper/60 md:dark:bg-madde-black/60 md:backdrop-blur-lg' : 'bg-madde-paper/60 dark:bg-madde-black/60 backdrop-blur-lg') : 'bg-transparent'}`}>
           <div className="max-w-[1920px] mx-auto px-5 md:px-12 py-3.5 md:py-6 flex justify-between items-center">
 
             {/* Logo */}
