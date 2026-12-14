@@ -263,19 +263,24 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
         const off = -ly.k * fr * 0.05 * g;
         ctx.beginPath(); ctx.arc(cx + off * 0.707, cy - off * 0.707, g * sunS, 0, Math.PI * 2); ctx.fill();
       }
-      // the sun turns slowly: a few crescents inside it, cut in the background colour, thick in the middle and sharp at the ends
+      // the sun turns slowly: a few square-cut bands inside it (or crescents), cut in the background colour, with the
+      // same RGB slivers as the rays: coloured copies a step round and a step out, the hole drawn last on top
       const bg = L.dark ? '#121212' : '#E2E1E1';
-      ctx.fillStyle = bg;
       ctx.globalAlpha = c01((t - 0.3) / 0.6);
-      const rot = reduce ? 0 : -t * SPIN, ro = g * sunS * 0.9, wmax = g * sunS * 0.075;
-      for (const [s0, len] of SUN_MARK === 'none' ? [] : SUNBAND) {
+      const rot = reduce ? 0 : -t * SPIN, wmax = g * sunS * 0.11;
+      for (const ly of SUN_MARK === 'none' ? [] : LAYERS) {
+        ctx.fillStyle = ly.col || bg;
+        const da = ly.k * (0.45 + fr * 2), ro = g * sunS * 0.9 + ly.k * Math.max(1, g * 0.005);
         ctx.beginPath();
-        for (let k = 0; k <= 24; k++) { const a = (s0 + rot + len * k / 24) * D2R; ctx.lineTo(cx + ro * Math.cos(a), cy - ro * Math.sin(a)); }
-        for (let k = 24; k >= 0; k--) {
-          const u = k / 24, a = (s0 + rot + len * u) * D2R, r = ro - wmax * (SUN_MARK === 'band' ? 1 : Math.pow(Math.sin(Math.PI * u), 0.75));
-          ctx.lineTo(cx + r * Math.cos(a), cy - r * Math.sin(a));
+        for (const [s0, len] of SUNBAND) {
+          for (let k = 0; k <= 24; k++) { const a = (s0 + rot + da + len * k / 24) * D2R, X = cx + ro * Math.cos(a), Y = cy - ro * Math.sin(a); if (k) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); }
+          for (let k = 24; k >= 0; k--) {
+            const u = k / 24, a = (s0 + rot + da + len * u) * D2R, r = ro - wmax * (SUN_MARK === 'band' ? 1 : Math.pow(Math.sin(Math.PI * u), 0.75));
+            ctx.lineTo(cx + r * Math.cos(a), cy - r * Math.sin(a));
+          }
+          ctx.closePath();
         }
-        ctx.closePath(); ctx.fill();
+        ctx.fill();
       }
       // after each word a round arrow says it can be opened: it breathes gently, and fills under the pointer
       const br0 = btnR();
