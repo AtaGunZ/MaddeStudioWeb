@@ -305,7 +305,11 @@ export const PROJECTS: Project[] = [
     },
     image: '/works/Kuzey_Masali/hero.webp',
     heroFit: 'cover',
-    heroVideo: { src: '/works/Kuzey_Masali/film_full.mp4', poster: '/works/Kuzey_Masali/video_poster.webp', aspect: '1920 / 1072' },
+    heroVideo: { src: '/works/Kuzey_Masali/film_full.mp4', poster: '/works/Kuzey_Masali/video_poster.webp', aspect: '1920 / 1072', caption: { [Language.EN]: "On screen in Ankara: above the Güvenpark metro exit, about 9 m up · on a rooftop on Soysal, about 30 m up", [Language.TR]: "Ankara'da yayında: Güvenpark metro çıkışı, yerden yaklaşık 9 m · Soysal'da bir çatı, yaklaşık 30 m" } },
+    extraVideos: [
+      { src: '/works/Kuzey_Masali/kizilay.mp4', poster: '/works/Kuzey_Masali/kizilay_poster.webp', aspect: '960 / 1200', caption: { [Language.EN]: "Filmed on site in Kızılay", [Language.TR]: "Kızılay'da yerinde çekim" } },
+      { src: '/works/Kuzey_Masali/film_vertical.mp4', poster: '/works/Kuzey_Masali/vertical_poster.webp', aspect: '1152 / 4608' }
+    ],
     client: "Kuzey Masalı, ATO Congresium",
     year: "2026",
     services: ["Anamorphic LED", "3D Motion Design", "CGI", "Art Direction"],
@@ -326,13 +330,12 @@ export const PROJECTS: Project[] = [
         type: 'text',
         title: { [Language.EN]: "From blockout to screen", [Language.TR]: "Blockout'tan ekrana" },
         content: {
-          [Language.EN]: "The storyboard was rendered straight from the Blender blockout, so timing, camera and the eye point were agreed before any final asset existed. The models below were then built to that plan.",
-          [Language.TR]: "Storyboard doğrudan Blender blockout'undan render alındı; zamanlama, kamera ve bakış noktası son asset'ler yapılmadan önce onaylandı. Aşağıdaki modeller bu plana göre üretildi."
+          [Language.EN]: "The storyboard was rendered straight from the Blender blockout, so timing, camera and the eye point were agreed before any final asset existed; the models were then built to that plan.",
+          [Language.TR]: "Storyboard doğrudan Blender blockout'undan render alındı; zamanlama, kamera ve bakış noktası son asset'ler yapılmadan önce onaylandı; modeller de bu plana göre üretildi."
         },
         colSpan: 2
       },
-      { type: 'image', src: '/works/Kuzey_Masali/storyboard.webp', colSpan: 2 },
-      { type: 'image', src: '/works/Kuzey_Masali/models.webp', colSpan: 2 }
+      { type: 'image', src: '/works/Kuzey_Masali/storyboard_6.webp', colSpan: 2 }
     ]
   },
   {

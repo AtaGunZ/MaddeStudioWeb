@@ -31,7 +31,7 @@ const titleSize = (title: string) => {
 
 // Hero film: shown whole at its own aspect (never cropped), capped so it fits the screen height,
 // muted autoplay loop. If the browser refuses autoplay (iOS Low Power Mode), native controls appear.
-const HeroVideo: React.FC<{ video: NonNullable<Project['heroVideo']> }> = ({ video }) => {
+const HeroVideo: React.FC<{ video: NonNullable<Project['heroVideo']>; language: Language }> = ({ video, language }) => {
     const ref = useRef<HTMLVideoElement>(null);
     const [blocked, setBlocked] = useState(false);
     useEffect(() => {
@@ -41,6 +41,7 @@ const HeroVideo: React.FC<{ video: NonNullable<Project['heroVideo']> }> = ({ vid
         v.play().then(() => setBlocked(false)).catch((err) => { if (err?.name === 'NotAllowedError') setBlocked(true); });
     }, [video.src]);
     return (
+        <>
         <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -50,6 +51,8 @@ const HeroVideo: React.FC<{ video: NonNullable<Project['heroVideo']> }> = ({ vid
         >
             <video ref={ref} src={video.src} poster={video.poster} autoPlay muted loop playsInline preload="auto" controls={blocked} className="w-full h-full object-contain" />
         </motion.div>
+        {video.caption && <p className="mt-4 text-center font-mono text-[11px] uppercase tracking-widest leading-relaxed text-madde-gray dark:text-gray-400">{video.caption[language]}</p>}
+        </>
     );
 };
 
@@ -201,7 +204,8 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ language }) => {
             {project.id !== 'north-keyboard' && project.id !== 'octopus-bridge' && project.id !== 'acl-reconstruction' && project.id !== 'age-soft' && project.id !== 'hiltar-sutas' && project.id !== 'sudi-reels' && project.id !== 'poster' && (
                 project.heroVideo ? (
                 <div className="relative z-10 w-full mb-4 md:mb-8 px-6 md:px-12">
-                    <HeroVideo video={project.heroVideo} />
+                    <HeroVideo video={project.heroVideo} language={language} />
+                    {project.extraVideos?.map(v => <div key={v.src} className="mt-8 md:mt-16"><HeroVideo video={v} language={language} /></div>)}
                 </div>
                 ) : (
                 <div className="relative z-10 w-full h-[60vh] md:h-[80vh] overflow-hidden mb-4 md:mb-8 px-6 md:px-12">
