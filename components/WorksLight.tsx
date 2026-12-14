@@ -7,7 +7,7 @@ import { GLYPHS } from './worksGlyphs';
 // The words are set as in the light study: Helvetica Neue Black Condensed outlines bent around the sun
 // (log-polar, so each letter keeps its shape and only grows with its distance from the sun), filling their
 // corridor. Letters fly out from behind the sun one by one, outermost first, stretched like streaks of light
-// while fast, and the word settles with a small recoil. A round arrow after each word marks it as a link; arcs inside
+// while fast, and the word settles with a small recoil. A round arrow after each word marks it as a link; crescents inside
 // the sun show it turning. Hovering a corridor slowly widens it and fades the others; choosing one
 // sends the letters out past the edge and draws the rays back into the sun before onSelect runs.
 // Thin RGB slivers come from coloured copies drawn a step around the sun.
@@ -33,7 +33,8 @@ const SMAX = 2.8, INCE = 0.35;                // a fast letter stretches up to 1
 const TEP = 0.4, TT = 0.1, TW = 0.4;          // recoil: amplitude (cap heights), decay, period (s)
 const DEX = 0.5, SX = 0.027;                  // exit: a letter's flight past the edge, delay between letters (s)
 const DLH = 0.002, DLV = 0.05;                // RGB on the letters: radial step (log), more while fast
-const SUNARC = [[8, 16, 0.84], [52, 22, 0.8], [98, 18, 0.86], [140, 14, 0.82], [196, 20, 0.85], [250, 16, 0.8], [300, 22, 0.84]];   // arcs inside the sun: start, length (degrees), radius (share)
+const SUNBAND = [[10, 34], [72, 22], [124, 40], [200, 28], [262, 36], [318, 20]];   // marks inside the sun: start, length (degrees)
+const SUN_MARK: 'band' | 'crescent' | 'none' = 'band';   // square-cut bands like the rays, pointed crescents, or a plain sun
 const SPIN = 5;                               // the sun turns this many degrees a second, clockwise
 
 const c01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -122,7 +123,7 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
       const g = Math.max(90, Math.min(330, H * 0.25, W * 0.4));
       return { g, cx: g * 0.5, cy: H - g * 0.24, R0: g * 1.09, r0: g * 1.16 };
     };
-    const btnR = () => Math.max(14, Math.min(20, geo().g * 0.07));   // the round arrow after each word
+    const btnR = () => Math.max(16, Math.min(22, geo().g * 0.075));   // the round arrow after each word
     // distance from the sun to the edge along angle a (degrees); words stop below the navigation bar
     const reach = (a: number) => {
       const { cx, cy } = geo(); const c = Math.cos(a * D2R), s = Math.sin(a * D2R);
@@ -262,32 +263,40 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
         const off = -ly.k * fr * 0.05 * g;
         ctx.beginPath(); ctx.arc(cx + off * 0.707, cy - off * 0.707, g * sunS, 0, Math.PI * 2); ctx.fill();
       }
-      // the sun turns slowly: a few arcs inside it, cut in the background colour
+      // the sun turns slowly: a few crescents inside it, cut in the background colour, thick in the middle and sharp at the ends
       const bg = L.dark ? '#121212' : '#E2E1E1';
-      ctx.strokeStyle = bg; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, g * 0.013);
+      ctx.fillStyle = bg;
       ctx.globalAlpha = c01((t - 0.3) / 0.6);
-      const rot = reduce ? 0 : -t * SPIN;
-      for (const [s0, len, rr] of SUNARC) {
-        const s = (s0 + rot) * D2R;
-        ctx.beginPath(); ctx.arc(cx, cy, g * sunS * rr, -s - len * D2R, -s); ctx.stroke();
+      const rot = reduce ? 0 : -t * SPIN, ro = g * sunS * 0.9, wmax = g * sunS * 0.075;
+      for (const [s0, len] of SUN_MARK === 'none' ? [] : SUNBAND) {
+        ctx.beginPath();
+        for (let k = 0; k <= 24; k++) { const a = (s0 + rot + len * k / 24) * D2R; ctx.lineTo(cx + ro * Math.cos(a), cy - ro * Math.sin(a)); }
+        for (let k = 24; k >= 0; k--) {
+          const u = k / 24, a = (s0 + rot + len * u) * D2R, r = ro - wmax * (SUN_MARK === 'band' ? 1 : Math.pow(Math.sin(Math.PI * u), 0.75));
+          ctx.lineTo(cx + r * Math.cos(a), cy - r * Math.sin(a));
+        }
+        ctx.closePath(); ctx.fill();
       }
-      // after each word a round arrow says it can be opened; it fills under the pointer
-      const br = btnR();
+      // after each word a round arrow says it can be opened: it breathes gently, and fills under the pointer
+      const br0 = btnR();
       cor.forEach((c, ci) => {
         const tw = t - (0.55 + ci * 0.3), hv = hovT[ci].v(t);
-        let al = c01((tw - DIN * 0.7) / 0.5) * (1 - 0.62 * dimT[ci].v(t));
+        const beat = reduce ? 1 : 0.5 + 0.5 * Math.cos(2 * Math.PI * t / 2.8 + ci * 1.9);   // slow, each its own phase
+        let al = c01((tw - DIN * 0.7) / 0.5) * (1 - 0.62 * dimT[ci].v(t)) * (hv + (1 - hv) * (0.5 + 0.5 * beat));
         if (exitAt >= 0) al *= 1 - c01((t - exitAt) / 0.2);
         if (al <= 0.01) return;
-        const th = c.a * D2R, ux = Math.cos(th), uy = -Math.sin(th);
-        const rb = r0 * Math.exp(c.cw * c.wd.W) + 12 + br, X = cx + rb * ux, Y = cy + rb * uy;
-        ctx.lineWidth = 1.5;
+        const br = br0 * (1 + 0.05 * (1 - hv) * beat);
+        const th = c.a * D2R, ux = Math.cos(th), uy = -Math.sin(th), px = -uy, py = ux;
+        const rb = r0 * Math.exp(c.cw * c.wd.W) + 12 + br0, X = cx + rb * ux, Y = cy + rb * uy;
         if (hv > 0) { ctx.globalAlpha = al * hv; ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(X, Y, br, 0, Math.PI * 2); ctx.fill(); }
-        ctx.globalAlpha = al; ctx.strokeStyle = fg; ctx.beginPath(); ctx.arc(X, Y, br, 0, Math.PI * 2); ctx.stroke();
-        const L2 = br * 0.42, hd = br * 0.28, px = -uy, py = ux;          // arrow along the corridor, pointing out
+        ctx.globalAlpha = al; ctx.strokeStyle = fg; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X, Y, br, 0, Math.PI * 2); ctx.stroke();
+        // a bold, square-cut arrow along the corridor, pointing out: thick shaft, mitred tip
+        const tip = br * 0.44, tail = -br * 0.44, leg = br * 0.34;
+        const at = (u: number, v: number): [number, number] => [X + ux * u + px * v, Y + uy * u + py * v];
         const arrow = () => {
-          ctx.beginPath(); ctx.moveTo(X - ux * L2, Y - uy * L2); ctx.lineTo(X + ux * L2, Y + uy * L2);
-          ctx.moveTo(X + ux * (L2 - hd) + px * hd, Y + uy * (L2 - hd) + py * hd); ctx.lineTo(X + ux * L2, Y + uy * L2);
-          ctx.lineTo(X + ux * (L2 - hd) - px * hd, Y + uy * (L2 - hd) - py * hd); ctx.stroke();
+          ctx.lineWidth = Math.max(2.4, br * 0.2); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; ctx.miterLimit = 4;
+          ctx.beginPath(); ctx.moveTo(...at(tail, 0)); ctx.lineTo(...at(tip - br * 0.12, 0)); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(...at(tip - leg, leg)); ctx.lineTo(...at(tip, 0)); ctx.lineTo(...at(tip - leg, -leg)); ctx.stroke();
         };
         ctx.globalAlpha = al * (1 - hv); ctx.strokeStyle = fg; arrow();
         if (hv > 0) { ctx.globalAlpha = al * hv; ctx.strokeStyle = bg; arrow(); }
