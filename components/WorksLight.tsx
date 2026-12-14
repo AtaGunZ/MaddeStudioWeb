@@ -263,14 +263,13 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
         const off = -ly.k * fr * 0.05 * g;
         ctx.beginPath(); ctx.arc(cx + off * 0.707, cy - off * 0.707, g * sunS, 0, Math.PI * 2); ctx.fill();
       }
-      // the sun turns slowly: a few square-cut bands inside it (or crescents), cut in the background colour, with the
-      // same RGB slivers as the rays: coloured copies a step round and a step out, the hole drawn last on top
+      // the sun turns slowly: a few thick square-cut bands inside it (or crescents), cut in the background colour, plain
       const bg = L.dark ? '#121212' : '#E2E1E1';
       ctx.globalAlpha = c01((t - 0.3) / 0.6);
       const rot = reduce ? 0 : -t * SPIN, wmax = g * sunS * 0.11;
-      for (const ly of SUN_MARK === 'none' ? [] : LAYERS) {
+      for (const ly of SUN_MARK === 'none' ? [] : LAYERS.filter(l => !l.k)) {   // no RGB on the bands
         ctx.fillStyle = ly.col || bg;
-        const da = ly.k * (0.45 + fr * 2), ro = g * sunS * 0.9 + ly.k * Math.max(1, g * 0.005);
+        const da = ly.k * (0.18 + fr), ro = g * sunS * 0.9 + ly.k * Math.max(0.5, g * 0.002);   // faint: a hint of colour, not an outline
         ctx.beginPath();
         for (const [s0, len] of SUNBAND) {
           for (let k = 0; k <= 24; k++) { const a = (s0 + rot + da + len * k / 24) * D2R, X = cx + ro * Math.cos(a), Y = cy - ro * Math.sin(a); if (k) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); }
