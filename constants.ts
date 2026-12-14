@@ -305,7 +305,7 @@ export const PROJECTS: Project[] = [
     },
     image: '/works/Kuzey_Masali/hero.webp',
     heroFit: 'cover',
-    heroVideo: { src: '/works/Kuzey_Masali/film.mp4', poster: '/works/Kuzey_Masali/video_poster.webp', aspect: '1920 / 1072' },
+    heroVideo: { src: '/works/Kuzey_Masali/film_full.mp4', poster: '/works/Kuzey_Masali/video_poster.webp', aspect: '1920 / 1072' },
     client: "Kuzey Masalı, ATO Congresium",
     year: "2026",
     services: ["Anamorphic LED", "3D Motion Design", "CGI", "Art Direction"],
