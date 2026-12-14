@@ -9,8 +9,11 @@ export interface ContentText {
   [Language.TR]: string;
 }
 
+export type WorkPart = 'interactive' | 'product' | 'form';
+
 export interface Project {
   id: string;
+  part?: WorkPart;               // which of the three parts of the Works entry it belongs to
   title: string;
   description: ContentText;
   image: string;

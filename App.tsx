@@ -64,6 +64,10 @@ function AnimatedRoutes({ language }: { language: Language }) {
           <Route path="/" element={homePage} />
           <Route path="/studio" element={<Studio language={language} />} />
           <Route path="/works" element={<WorksPage language={language} />} />
+          {/* the three parts of the work; static paths rank above /works/:projectId */}
+          <Route path="/works/interactive" element={<WorksPage language={language} part="interactive" />} />
+          <Route path="/works/product" element={<WorksPage language={language} part="product" />} />
+          <Route path="/works/form" element={<WorksPage language={language} part="form" />} />
           <Route path="/works/:projectId" element={<ProjectDetail language={language} />} />
           <Route path="/fragments" element={<Fragments language={language} />} />
           <Route path="/fragments/:fragmentId" element={<FragmentDetail language={language} />} />

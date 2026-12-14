@@ -298,6 +298,7 @@ export const SERVICES: Service[] = [
 export const PROJECTS: Project[] = [
   {
     id: 'kuzey-masali',
+    part: 'interactive',
     title: 'Kuzey Masalı',
     description: {
       [Language.EN]: "A 15-second anamorphic 3D film for two corner LED screens in Ankara, made for the Kuzey Masalı winter festival.",
@@ -340,6 +341,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'sudi-reels',
+    part: 'interactive',
     title: 'Sudi Reels',
     description: {
       [Language.EN]: "Case study: AI-assisted food visualization for a Persian restaurant's Instagram Reels, directed shot by shot in Blender.",
@@ -363,6 +365,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'wizepod',
+    part: 'product',
     title: 'Primewize: Wizepod CGM',
     description: {
       [Language.EN]: "3D product film for the Wizepod CGM (2025), revisited in 2026 as a technical AI study that places the same product into generated scenes.",
@@ -388,6 +391,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'acl-reconstruction',
+    part: 'product',
     title: 'ACL Reconstruction Surgery',
     description: {
       [Language.EN]: "Detailed 3D animation presenting the ACL reconstruction surgery technique.",
@@ -433,6 +437,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'hiltar-sutas',
+    part: 'product',
     title: 'Hiltar',
     description: {
       [Language.EN]: "Industrial visualization and process animation for one of Turkey's leading dairy producers.",
@@ -512,6 +517,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'poster',
+    part: 'form',
     title: 'Poster',
     description: {
       [Language.EN]: "A selection of poster and editorial work: a typographic series on graphic design, an exhibited Yunus Emre poster and a Lars von Trier magazine practice.",
@@ -577,6 +583,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'age-soft',
+    part: 'interactive',
     title: 'Agesoft',
     description: {
       [Language.EN]: "Comprehensive digital rebranding and asset creation for Age Soft.",
@@ -621,6 +628,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'reeder-fancy',
+    part: 'product',
     title: 'REEDER Fancy',
     description: {
       [Language.EN]: "Product design visualization for Reeder's next-gen device.",
@@ -689,6 +697,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'north-gaming-mouse',
+    part: 'product',
     title: 'Odin Pro WL Gaming Mouse',
     description: {
       [Language.EN]: "Product visualization for the North Odin Pro WL Gaming Mouse.",
@@ -752,6 +761,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'reeder-s19',
+    part: 'product',
     title: 'REEDER S19 MAX PRO S EDGE',
     description: {
       [Language.EN]: "Product visualization for Reeder's S19 smartphone.",
@@ -793,6 +803,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'north-keyboard',
+    part: 'product',
     title: 'Odin Pro WL Gaming Keyboard',
     description: {
       [Language.EN]: "Product visualization for the North Odin Pro WL68 Keyboard.",
@@ -856,6 +867,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'mehaz-brand',
+    part: 'form',
     title: 'MEHAZ Brand Guide',
     description: {
       [Language.EN]: "Brand identity and guidelines for Mehaz.",
@@ -926,6 +938,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'o3-layer',
+    part: 'interactive',
     title: 'O3 Layer',
     description: {
       [Language.EN]: "Brand identity and UI system designed to visualize atmospheric data.",
@@ -982,6 +995,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'octopus-bridge',
+    part: 'form',
     title: 'Octopus Bridge',
     description: {
       [Language.EN]: "Brand identity and motion design for Octopus Bridge.",

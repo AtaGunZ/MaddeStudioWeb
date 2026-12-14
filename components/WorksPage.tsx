@@ -1,28 +1,65 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Language } from '../types';
-import { PROJECTS, TEXTS } from '../constants';
+import { Language, WorkPart } from '../types';
+import { PROJECTS } from '../constants';
 import { useNavigate } from 'react-router-dom';
 import { EmphasisText } from './EmphasisText';
+import { WorksLight } from './WorksLight';
+import { useApp } from '../contexts/AppContext';
 
 interface WorksPageProps {
   language: Language;
+  part?: WorkPart;               // one part's works; without it the page is the light entry
 }
 
-export const WorksPage: React.FC<WorksPageProps> = ({ language }) => {
-  const navigate = useNavigate();
-  const [hovered, setHovered] = useState<string | null>(null);
+// the three parts of the work; the entry draws them as light rays leaving a sun
+const PARTS: { id: WorkPart; label: string }[] = [
+  { id: 'interactive', label: 'INTERACTIVE' },
+  { id: 'product', label: 'PRODUCT' },
+  { id: 'form', label: 'FORM' },
+];
 
+export const WorksPage: React.FC<WorksPageProps> = ({ language, part: partId }) => {
+  const navigate = useNavigate();
+  const { darkMode } = useApp();
+  const [hovered, setHovered] = useState<string | null>(null);
+  const part = PARTS.find(p => p.id === partId);
+
+  if (!part) {
+    return (
+      <section key="works-entry" className="relative h-[100svh] min-h-[520px] pt-[64px] md:pt-[96px]">
+        <div className="relative w-full h-full">
+          <WorksLight
+            parts={PARTS}
+            dark={darkMode}
+            onSelect={id => navigate(`/works/${id}`)}
+            ariaLabel={language === Language.EN ? 'Parts of the work' : 'İşin bölümleri'}
+          />
+          <p className="absolute right-5 md:right-12 bottom-6 md:bottom-10 font-mono text-[11px] uppercase tracking-widest text-white mix-blend-difference pointer-events-none">
+            {language === Language.EN ? 'Works · choose a light' : 'İşler · bir ışık seç'}
+          </p>
+        </div>
+      </section>
+    );
+  }
+
+  const list = PROJECTS.filter(p => p.part === part.id);
   return (
     <motion.section
-      key="works-page"
+      key={`works-${part.id}`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="pt-48 pb-24 px-6 md:px-12 min-h-screen"
+      className="pt-40 md:pt-48 pb-24 px-6 md:px-12 min-h-screen"
     >
+      <div className="flex items-baseline justify-between mb-10 md:mb-14">
+        <h1 className="text-4xl md:text-6xl font-bold tracking-tighter leading-none">{part.label.charAt(0) + part.label.slice(1).toLowerCase()}</h1>
+        <button onClick={() => navigate('/works')} className="font-mono text-xs uppercase tracking-widest text-madde-gray hover:text-madde-black dark:hover:text-madde-white transition-colors">
+          {language === Language.EN ? '← All parts' : '← Tüm bölümler'}
+        </button>
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
-        {PROJECTS.map((project, index) => (
+        {list.map((project, index) => (
           <motion.article
             key={project.id}
             initial={{ opacity: 0, y: 20 }}
