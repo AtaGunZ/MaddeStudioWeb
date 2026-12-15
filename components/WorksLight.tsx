@@ -23,15 +23,9 @@ interface Props {
 }
 
 const D2R = Math.PI / 180;
-export const LO = 5, HI = 86;                 // the corridors sit between these angles (degrees up from the horizontal)
-
-// the sun: large, in the bottom-left corner, partly off the page; the part pages put it in the same place
-export const sunPlace = (W: number, H: number) => {
-  const G = Math.max(90, Math.min(330, H * 0.25, W * 0.4)), g = G * SUN;   // G places it, g is its outer radius
-  return { g, core: G * CORE, cx: G * 0.5, cy: H - G * 0.24, R0: G * 1.09, r0: G * 1.16 };   // rays start a little way out
-};
 const LAYERS = [                 // drawn outer to inner; k: step around the sun (+ is counter-clockwise)
   { col: '#2430FF', k: 2 }, { col: '#FF2020', k: -2 }, { col: '#1EE4FF', k: 1 }, { col: '#FFE620', k: -1 }, { col: '', k: 0 }];
+const LO = 5, HI = 86;                        // the corridors sit between these angles (degrees up from the horizontal)
 const CER = 3.6, CER_ON = 5.2, CER_OFF = 3.0; // dark margin each side of a word (degrees): at rest, hovered, while another is hovered
 const GAP_MIN = 9, CAP_MAX = 22;              // narrowest ray block between corridors, tallest letters (degrees)
 const PAY = 0.95, IZ = 0.02, STEP = 0.05;     // how far a word runs to the edge; letter spacing and edge subdivision (cap heights)
@@ -65,7 +59,7 @@ class Tween {
 }
 
 // rays filling an arc: [start, end] as shares of the arc, wide rays and hairlines in turn; edge gaps stay small
-export function rayPattern(seed: number, n: number) {
+function rayPattern(seed: number, n: number) {
   const w: { ray: boolean; w: number }[] = [{ ray: false, w: 0.22 }];
   for (let j = 0; j < n; j++) {
     const wide = (j + seed) % 2 === 0;
@@ -81,7 +75,7 @@ const PAT = [rayPattern(2, 2), rayPattern(1, 2), rayPattern(3, 26)];   // betwee
 
 // a word as letter outlines laid side by side (cap-height units); straight edges are split finely so they bend with the light
 type Letter = { c: number[][]; x: number; w: number };
-export type Word = { L: Letter[]; W: number };
+type Word = { L: Letter[]; W: number };
 const split = (c: number[]) => {
   const o: number[] = [];
   for (let i = 0; i < c.length; i += 2) {
@@ -92,7 +86,7 @@ const split = (c: number[]) => {
   return o;
 };
 const WORDS = new Map<string, Word>();
-export const word = (label: string): Word => {
+const word = (label: string): Word => {
   const hit = WORDS.get(label); if (hit) return hit;
   const L: Letter[] = []; let x = 0;
   for (const ch of label) {
@@ -140,7 +134,10 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
     };
 
     // the sun: large, in the corner, its lower left part off the page
-    const geo = () => sunPlace(W, H);
+    const geo = () => {
+      const G = Math.max(90, Math.min(330, H * 0.25, W * 0.4)), g = G * SUN;   // G places it, g is its outer radius
+      return { g, core: G * CORE, cx: G * 0.5, cy: H - G * 0.24, R0: G * 1.09, r0: G * 1.16 };   // rays and words keep their place: a dark ring round the sun
+    };
     const btnR = () => Math.max(16, Math.min(22, geo().g * 0.075));   // the round arrow after each word
     // distance from the sun to the edge along angle a (degrees); words stop below the navigation bar
     const reach = (a: number) => {

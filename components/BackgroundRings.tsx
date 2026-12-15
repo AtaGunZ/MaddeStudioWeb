@@ -7,7 +7,7 @@ import { useLocation } from 'react-router-dom';
 // repeats as the page scrolls. The home hero keeps its original pair of rings at the top.
 // Sits behind everything (z -10, above the page colour); sections must not paint their own background.
 
-const PAGES = new Set(['/', '/studio', '/works', '/fragments']);
+const PAGES = new Set(['/', '/studio', '/works', '/fragments', '/works/interactive', '/works/product', '/works/form']);
 const STEP = 900;   // px of page per shape
 
 type Kind = 'ring' | 'double' | 'square' | 'arc' | 'line';
