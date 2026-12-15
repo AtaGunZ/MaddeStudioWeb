@@ -11,6 +11,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'public' / 'works' / 'strip'
 PER_PART = 9          # covers first, then gallery pictures
 SIZE = 480
+TOP = 185             # the brightest grey a picture may have
 
 src = (ROOT / 'constants.ts').read_text(encoding='utf-8')
 # each project: its part, its cover and the pictures in its gallery, in the order they are written
@@ -36,7 +37,11 @@ for part, (covers, more) in parts.items():
         p = ROOT / 'public' / s.split('?')[0].lstrip('/')
         if s in seen or not p.exists(): continue
         seen.add(s)
-        im = Image.open(p).convert('L'); im.thumbnail((SIZE, SIZE))
+        im = Image.open(p)
+        if im.mode in ('RGBA', 'LA', 'P'):   # transparent parts sit on the page's dark, not on white
+            im = im.convert('RGBA'); bg = Image.new('RGBA', im.size, (18, 18, 18, 255)); bg.alpha_composite(im); im = bg
+        im = im.convert('L'); im.thumbnail((SIZE, SIZE))
+        im = im.point(lambda v: round(v * TOP / 255))   # no pure white: bright skies and snow would glare out of the dark
         name = f'{part}-{len(names) + 1}.webp'
         im.save(OUT / name, 'WEBP', quality=72, method=6)
         names.append(f'/works/strip/{name}')

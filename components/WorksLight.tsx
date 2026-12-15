@@ -36,7 +36,7 @@ const DEX = 0.5, SX = 0.027;                  // exit: a letter's flight past th
 const DLH = 0.002, DLV = 0.05;                // RGB on the letters: radial step (log), more while fast
 const FRAME_L = 0.62, FRAME_GAP = 0.035, FLOW = 0.075, SHOW_A = 0.5;   // works behind a hovered word: frame length (share of its
                                                // radius), gap and flow (log radius, a second), strength
-const SHADE = 1.45;                            // the frames come out of shadow by this many sun radii
+const SHADE = 1.6;                             // the frames come out of shadow by this many sun radii
 const SUN = 0.84;                              // the sun's size where it stands; the rays still start where they did, so it breathes
 const IDLE_FPS = 30;                           // once everything has settled only the rays breathe: half the frames are enough
 
@@ -284,7 +284,7 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
         // depth: right at the foot of the sun the frames come out of shadow
         ctx.globalAlpha = hv;
         const sh0 = ctx.createRadialGradient(0, 0, R0, 0, 0, R0 * SHADE);
-        sh0.addColorStop(0, bg); sh0.addColorStop(0.45, bg + 'B0'); sh0.addColorStop(1, bg + '00');
+        sh0.addColorStop(0, bg); sh0.addColorStop(0.55, bg + 'CC'); sh0.addColorStop(1, bg + '00');
         ctx.fillStyle = sh0; ctx.fillRect(R0 - 2, -rOut, rOut, 2 * rOut);
         ctx.restore();
       });
