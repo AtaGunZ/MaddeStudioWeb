@@ -36,8 +36,8 @@ export const Navbar: React.FC = () => {
     setIsMobileMenuOpen(false);
   }, [location.pathname]);
 
-  // the Works entry draws light right under the bar, so there it is glass from the start, not only after a scroll
-  const glass = scrolled || location.pathname.replace(/\/$/, '') === '/works';
+  // the Works entry and its three parts draw light right under the bar, so there it is glass from the start
+  const glass = scrolled || /^\/works(\/(interactive|product|form))?\/?$/.test(location.pathname);
 
   const isActive = (path: string) =>
     path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
