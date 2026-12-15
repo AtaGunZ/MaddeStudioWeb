@@ -37,7 +37,7 @@ const DLH = 0.002, DLV = 0.05;                // RGB on the letters: radial step
 const FRAME_L = 0.62, FRAME_GAP = 0.035, FLOW = 0.075, SHOW_A = 0.5;   // works behind a hovered word: frame length (share of its
                                                // radius), gap and flow (log radius, a second), strength
 const SHADE = 1.6;                             // the frames come out of shadow by this many sun radii
-const SUN = 0.84;                              // the sun's size where it stands; the rays still start where they did, so it breathes
+const SUN = 1.03, CORE = 0.84;                 // the sun is a ring: its outer edge close to the rays, its core dark (shares of its place size)
 const IDLE_FPS = 30;                           // once everything has settled only the rays breathe: half the frames are enough
 
 const c01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -58,12 +58,12 @@ class Tween {
   v(t: number) { return this.a + (this.b - this.a) * this.e((t - this.t0) / this.d); }
 }
 
-// rays filling an arc: [start, end] as shares of the arc, wide rays with dark between; edge gaps stay small
+// rays filling an arc: [start, end] as shares of the arc, wide rays and hairlines in turn; edge gaps stay small
 function rayPattern(seed: number, n: number) {
   const w: { ray: boolean; w: number }[] = [{ ray: false, w: 0.22 }];
   for (let j = 0; j < n; j++) {
     const wide = (j + seed) % 2 === 0;
-    w.push(wide ? { ray: true, w: 1.35 + 0.8 * rnd(seed * 31 + j) } : { ray: false, w: 0.15 });   // wide rays only
+    w.push({ ray: true, w: wide ? 1.35 + 0.8 * rnd(seed * 31 + j) : 0.08 + 0.1 * rnd(seed * 17 + j) });   // wide, and hairline thin
     w.push({ ray: false, w: j === n - 1 ? 0.22 : 0.45 + 0.5 * rnd(seed * 7 + j) });
   }
   const sum = w.reduce((s, x) => s + x.w, 0);
@@ -135,8 +135,8 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
 
     // the sun: large, in the corner, its lower left part off the page
     const geo = () => {
-      const G = Math.max(90, Math.min(330, H * 0.25, W * 0.4)), g = G * SUN;   // G places it, g is its radius
-      return { g, cx: G * 0.5, cy: H - G * 0.24, R0: G * 1.09, r0: G * 1.16 };   // rays and words keep their place: a dark ring round the sun
+      const G = Math.max(90, Math.min(330, H * 0.25, W * 0.4)), g = G * SUN;   // G places it, g is its outer radius
+      return { g, core: G * CORE, cx: G * 0.5, cy: H - G * 0.24, R0: G * 1.09, r0: G * 1.16 };   // rays and words keep their place: a dark ring round the sun
     };
     const btnR = () => Math.max(16, Math.min(22, geo().g * 0.075));   // the round arrow after each word
     // distance from the sun to the edge along angle a (degrees); words stop below the navigation bar
@@ -187,7 +187,7 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
       const t = now(), L = live.current;
       ctx.clearRect(0, 0, W, H);
       if (!cor.length) return;
-      const { g, cx, cy, R0, r0 } = geo();
+      const { g, core, cx, cy, R0, r0 } = geo();
       const fg = L.dark ? '#F5F5F7' : '#121212', bg = L.dark ? '#121212' : '#E2E1E1';
       const hov = exitAt >= 0 ? chosen : L.hover;
       if (hov !== lastHover) { if (hov >= 0) load(cor[hov].part); lastHover = hov; kick = t; }
@@ -314,6 +314,8 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
         const off = -ly.k * fr * 0.05 * g;
         ctx.beginPath(); ctx.arc(cx + off * 0.707, cy - off * 0.707, g * sunS, 0, Math.PI * 2); ctx.fill();
       }
+      ctx.fillStyle = bg;                                               // its core is dark: a ring of light
+      ctx.beginPath(); ctx.arc(cx, cy, core * sunS, 0, Math.PI * 2); ctx.fill();
       // after each word a round arrow says it can be opened: it breathes gently, and fills under the pointer
       const br0 = btnR();
       cor.forEach((c, ci) => {
