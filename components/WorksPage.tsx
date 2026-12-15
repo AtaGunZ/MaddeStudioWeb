@@ -3,7 +3,7 @@ import { Language, WorkPart } from '../types';
 import { PROJECTS } from '../constants';
 import { useNavigate } from 'react-router-dom';
 import { WorksLight } from './WorksLight';
-import { WorksFan } from './WorksFan';
+import { WorksWheel } from './WorksWheel';
 import { STRIP } from './worksStrip';
 import { useApp } from '../contexts/AppContext';
 
@@ -51,8 +51,8 @@ export const WorksPage: React.FC<WorksPageProps> = ({ language, part: partId }) 
   return (
     <section key={`works-${part.id}`} className="relative h-[100svh] min-h-[520px]">
       <h1 className="sr-only">{name}</h1>
-      {/* the part's works open out of the sun like a colour fan */}
-      <WorksFan
+      {/* the part's works in the sun, now a lens in the middle of the page, turned by scrolling */}
+      <WorksWheel
         projects={list}
         label={part.label}
         language={language}

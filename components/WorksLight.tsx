@@ -65,7 +65,7 @@ class Tween {
 }
 
 // rays filling an arc: [start, end] as shares of the arc, wide rays and hairlines in turn; edge gaps stay small
-function rayPattern(seed: number, n: number) {
+export function rayPattern(seed: number, n: number) {
   const w: { ray: boolean; w: number }[] = [{ ray: false, w: 0.22 }];
   for (let j = 0; j < n; j++) {
     const wide = (j + seed) % 2 === 0;
@@ -81,7 +81,7 @@ const PAT = [rayPattern(2, 2), rayPattern(1, 2), rayPattern(3, 26)];   // betwee
 
 // a word as letter outlines laid side by side (cap-height units); straight edges are split finely so they bend with the light
 type Letter = { c: number[][]; x: number; w: number };
-type Word = { L: Letter[]; W: number };
+export type Word = { L: Letter[]; W: number };
 const split = (c: number[]) => {
   const o: number[] = [];
   for (let i = 0; i < c.length; i += 2) {
@@ -92,7 +92,7 @@ const split = (c: number[]) => {
   return o;
 };
 const WORDS = new Map<string, Word>();
-const word = (label: string): Word => {
+export const word = (label: string): Word => {
   const hit = WORDS.get(label); if (hit) return hit;
   const L: Letter[] = []; let x = 0;
   for (const ch of label) {
