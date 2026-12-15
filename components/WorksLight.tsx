@@ -37,7 +37,7 @@ const DLH = 0.002, DLV = 0.05;                // RGB on the letters: radial step
 const SUNBAND = [[10, 34], [72, 22], [124, 40], [200, 28], [262, 36], [318, 20]];   // marks inside the sun: start, length (degrees)
 const SUN_MARK = 'none' as 'band' | 'crescent' | 'none';   // square-cut bands like the rays, pointed crescents, or a plain sun
 const SPIN = 5;
-const SHADE = 2.6;                             // the frames are in shadow from the sun's edge out to this many sun radii
+const SHADE = 1.45;                            // the frames are in shadow from the sun's edge out to this many sun radii
 const FRAME_L = 0.62, FRAME_GAP = 0.035, FLOW = 0.075, SHOW_A = 0.5;   // works behind a hovered word: frame length (share of its radius), gap and flow (log radius, a second), strength                               // the sun turns this many degrees a second, clockwise
 
 const c01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -282,17 +282,13 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
         const D = Math.log(1 + FRAME_L) + FRAME_GAP, flow = (reduce ? 0 : t * FLOW) / D;
         const step = Math.floor(flow), r00 = Math.log(R0) - D + (flow - step) * D;
         for (let k = 0; Math.exp(r00 + k * D) < rOut; k++) {
-          const r = Math.exp(r00 + k * D), len = r * FRAME_L, h = 2 * r * Math.tan(E) * 0.84;   // whole frame inside the corridor
+          const r = Math.exp(r00 + k * D), len = r * FRAME_L, h = 2 * (r + len) * Math.tan(E) + 4;   // fills the corridor
           const im = ready[((k - step + ci * 3) % ready.length + ready.length) % ready.length];
           const want = len / h, have = im.width / im.height;                  // cover the frame
           const sw = have > want ? im.height * want : im.width, sh = have > want ? im.height : im.width / want;
           ctx.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, r, -h / 2, len, h);
-          // a quiet frame round each picture, a little way out from it
-          const o = Math.max(3, h * 0.035);
-          ctx.save(); ctx.globalAlpha = hv * 0.3; ctx.strokeStyle = fg; ctx.lineWidth = 1;
-          ctx.strokeRect(r - o, -h / 2 - o, len + 2 * o, h + 2 * o); ctx.restore();
         }
-        // depth: the frames come out of the sun in shadow and only reach full light further out
+        // depth: right at the foot of the sun the frames come out of shadow
         ctx.globalAlpha = hv;
         const bgc = L.dark ? '#121212' : '#E2E1E1', sh0 = ctx.createRadialGradient(0, 0, R0, 0, 0, R0 * SHADE);
         sh0.addColorStop(0, bgc); sh0.addColorStop(0.45, bgc + 'B0'); sh0.addColorStop(1, bgc + '00');
