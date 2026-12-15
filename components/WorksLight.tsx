@@ -7,10 +7,10 @@ import { GLYPHS } from './worksGlyphs';
 // The words are set as in the light study: Helvetica Neue Black Condensed outlines bent around the sun
 // (log-polar, so each letter keeps its shape and only grows with its distance from the sun), filling their
 // corridor. Letters fly out from behind the sun one by one, outermost first, stretched like streaks of light
-// while fast, and the word settles with a small recoil. A round arrow after each word marks it as a link; crescents inside
-// the sun show it turning. Hovering a corridor slowly widens it, fades the others and lets that part's works flow
-// out behind the word in grey, frame after frame along the corridor; choosing one
-// sends the letters out past the edge and draws the rays back into the sun before onSelect runs.
+// while fast, and the word settles with a small recoil. A round arrow after each word marks it as a link.
+// Hovering a corridor slowly widens it, fades the others and lets that part's works flow out behind the word in
+// grey, frame after frame along the corridor; choosing one sends the letters out past the edge and draws the rays
+// back into the sun before onSelect runs.
 // Thin RGB slivers come from coloured copies drawn a step around the sun.
 
 export interface LightPart { id: string; label: string; images?: string[] }   // images: that part's works, shown behind the word on hover
@@ -34,11 +34,10 @@ const SMAX = 2.8, INCE = 0.35;                // a fast letter stretches up to 1
 const TEP = 0.4, TT = 0.1, TW = 0.4;          // recoil: amplitude (cap heights), decay, period (s)
 const DEX = 0.5, SX = 0.027;                  // exit: a letter's flight past the edge, delay between letters (s)
 const DLH = 0.002, DLV = 0.05;                // RGB on the letters: radial step (log), more while fast
-const SUNBAND = [[10, 34], [72, 22], [124, 40], [200, 28], [262, 36], [318, 20]];   // marks inside the sun: start, length (degrees)
-const SUN_MARK = 'none' as 'band' | 'crescent' | 'none';   // square-cut bands like the rays, pointed crescents, or a plain sun
-const SPIN = 5;
-const SHADE = 1.45;                            // the frames are in shadow from the sun's edge out to this many sun radii
-const FRAME_L = 0.62, FRAME_GAP = 0.035, FLOW = 0.075, SHOW_A = 0.5;   // works behind a hovered word: frame length (share of its radius), gap and flow (log radius, a second), strength                               // the sun turns this many degrees a second, clockwise
+const FRAME_L = 0.62, FRAME_GAP = 0.035, FLOW = 0.075, SHOW_A = 0.5;   // works behind a hovered word: frame length (share of its
+                                               // radius), gap and flow (log radius, a second), strength
+const SHADE = 1.45;                            // the frames come out of shadow by this many sun radii
+const IDLE_FPS = 30;                           // once everything has settled only the rays breathe: half the frames are enough
 
 const c01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const inOut = (u: number) => { u = c01(u); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
@@ -58,12 +57,12 @@ class Tween {
   v(t: number) { return this.a + (this.b - this.a) * this.e((t - this.t0) / this.d); }
 }
 
-// rays filling an arc: [start, end] as shares of the arc, wide and thin rays in turn; edge gaps stay small
+// rays filling an arc: [start, end] as shares of the arc, wide rays and hairlines in turn; edge gaps stay small
 function rayPattern(seed: number, n: number) {
   const w: { ray: boolean; w: number }[] = [{ ray: false, w: 0.22 }];
   for (let j = 0; j < n; j++) {
     const wide = (j + seed) % 2 === 0;
-    w.push({ ray: true, w: wide ? 1.0 + 0.7 * rnd(seed * 31 + j) : 0.22 + 0.3 * rnd(seed * 17 + j) });
+    w.push({ ray: true, w: wide ? 1.35 + 0.8 * rnd(seed * 31 + j) : 0.08 + 0.1 * rnd(seed * 17 + j) });   // wide, and hairline thin
     w.push({ ray: false, w: j === n - 1 ? 0.22 : 0.45 + 0.5 * rnd(seed * 7 + j) });
   }
   const sum = w.reduce((s, x) => s + x.w, 0);
@@ -118,32 +117,19 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
     };
     let W = 0, H = 0, top = 0, raf = 0, exitAt = -1, chosen = -1, done = false, kick = -1e9, lastHover = -1;
     let cor: Corridor[] = [];
+    const paths = new Map<string, Path2D>();   // settled word outlines, by corridor, colour layer and RGB step
     const margin = [0, 1, 2].map(() => new Tween(CER, inOut));
     const hovT = [0, 1, 2].map(() => new Tween(0, inOut)), dimT = [0, 1, 2].map(() => new Tween(0, inOut));   // under the pointer; faded back
-    const hovAt = [0, 0, 0];                     // when each corridor was last entered: its works start from the first
 
-    // the works of each part, turned grey and made small once loaded (drawn soft behind the word, so colour would fight the light)
-    const shots: (HTMLCanvasElement | null)[][] = [];
-    const asked: boolean[] = [];
+    // the works of each part: small grey copies (scripts/works_strip.py), asked for when the part is first hovered
+    const shots: HTMLImageElement[][] = [];
     const load = (pi: number) => {
-      if (asked[pi]) return; asked[pi] = true;
-      const list = live.current.parts[pi]?.images ?? []; shots[pi] = list.map(() => null);
-      list.forEach((src, k) => {
-        const im = new Image(); im.decoding = 'async';
-        im.onload = () => {
-          const sc = Math.min(1, 640 / Math.max(im.naturalWidth, im.naturalHeight));
-          const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * sc)); c.height = Math.max(1, Math.round(im.naturalHeight * sc));
-          const x = c.getContext('2d'); if (!x) return;
-          x.drawImage(im, 0, 0, c.width, c.height);
-          try {
-            const d = x.getImageData(0, 0, c.width, c.height), a = d.data;
-            for (let i = 0; i < a.length; i += 4) { const l = 0.2126 * a[i] + 0.7152 * a[i + 1] + 0.0722 * a[i + 2]; a[i] = a[i + 1] = a[i + 2] = l; }
-            x.putImageData(d, 0, 0);
-          } catch { /* a cross-origin picture stays in colour */ }
-          shots[pi][k] = c;
-        };
-        im.src = src;
-      });
+      if (shots[pi]) return;
+      const got: HTMLImageElement[] = shots[pi] = [];
+      for (const src of live.current.parts[pi]?.images ?? []) {
+        const im = new Image(); im.src = src;
+        im.decode().then(() => got.push(im), () => {});
+      }
     };
 
     // the sun: large, in the corner, its lower left part off the page
@@ -168,6 +154,7 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
     };
     const layout = () => {
       const P = live.current.parts; if (P.length !== 3) return;
+      paths.clear();
       const { r0 } = geo();
       const byLen = [0, 1, 2].sort((p, q) => word(P[q].label).W - word(P[p].label).W);
       let a = [LO + 15, (LO + HI) / 2, HI - 15];
@@ -200,9 +187,9 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
       ctx.clearRect(0, 0, W, H);
       if (!cor.length) return;
       const { g, cx, cy, R0, r0 } = geo();
-      const fg = L.dark ? '#F5F5F7' : '#121212';
+      const fg = L.dark ? '#F5F5F7' : '#121212', bg = L.dark ? '#121212' : '#E2E1E1';
       const hov = exitAt >= 0 ? chosen : L.hover;
-      if (hov !== lastHover) { if (hov >= 0) { hovAt[hov] = t; load(cor[hov].part); } lastHover = hov; kick = t; }
+      if (hov !== lastHover) { if (hov >= 0) load(cor[hov].part); lastHover = hov; kick = t; }
       margin.forEach((tw, i) => {
         const goal = hov < 0 ? CER : (i === hov ? CER_ON : CER_OFF);
         if (reduce) { tw.a = tw.b = goal; } else tw.to(goal, t, 1.0);
@@ -244,26 +231,32 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
             const ux = c01((t - xd - (n - 1 - i) * SX) / DEX), u3 = ux * ux * ux;
             x += (c.Lm / c.cw + 2.6) * u3; s = Math.max(s, 1 + SMAX * u3); gone = ux >= 1;
           }
-          return { on: x + Lt.w, s, show: ue > 0 && !gone && c.cw * (x + Lt.w) > LG };
+          return { on: x + Lt.w, s, show: ue > 0 && !gone && c.cw * (x + Lt.w) > LG, still: ue >= 1 && xd < 0 && Math.abs(rk) < 1e-4 };
         });
       });
+      // a settled word only changes with the RGB step: its outlines are kept as paths instead of being bent every frame
+      const frq = Math.round(fr * 200) / 200;
       const wordPath = (ci: number, k: number) => {
-        const c = cor[ci];
-        ctx.beginPath();
+        const c = cor[ci], still = state[ci].every(q => q.still);
+        const key = still ? `${ci}|${k}|${frq}` : '';
+        const kept = key ? paths.get(key) : undefined;
+        if (kept) { ctx.fill(kept); return; }
+        const pa = new Path2D(), fk = still ? frq : fr;
         c.wd.L.forEach((Lt, i) => {
           const q = state[ci][i]; if (!q.show) return;
           const hz = (q.s - 1) / SMAX, sy = Math.pow(q.s, -INCE);
-          const dL = k * (DLH + DLV * hz), th0 = (c.a + k * fr * 1.2) * D2R;
+          const dL = k * (DLH + DLV * hz), th0 = (c.a + k * fk * 1.2) * D2R;
           for (const C of Lt.c) {
             for (let p = 0; p < C.length; p += 2) {
               const r = r0 * Math.exp(c.cw * (q.on - (Lt.w - C[p]) * q.s) + dL), th = th0 + c.cw * (C[p + 1] - 0.5) * sy;
               const X = cx + r * Math.cos(th), Y = cy - r * Math.sin(th);
-              if (p) ctx.lineTo(X, Y); else ctx.moveTo(X, Y);
+              if (p) pa.lineTo(X, Y); else pa.moveTo(X, Y);
             }
-            ctx.closePath();
+            pa.closePath();
           }
         });
-        ctx.fill();
+        if (key) { if (paths.size > 90) paths.clear(); paths.set(key, pa); }
+        ctx.fill(pa);
       };
 
       // behind a hovered word its works flow out along the corridor like frames of film carried by the light:
@@ -271,8 +264,7 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
       // all the way out, and the strip never restarts, so the next hover shows other works
       cor.forEach((c, ci) => {
         const hv = hovT[ci].v(t) * (1 - ex(0)), list = shots[c.part];
-        const ready = (list ?? []).filter(Boolean) as HTMLCanvasElement[];
-        if (hv <= 0.01 || !ready.length) return;
+        if (hv <= 0.01 || !list?.length) return;
         const E = edge[ci] * D2R, rOut = Math.min(Lmax, reach(c.a) + 80);
         const a0 = c.a * D2R - E, a1 = c.a * D2R + E;
         ctx.save();
@@ -283,15 +275,15 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
         const step = Math.floor(flow), r00 = Math.log(R0) - D + (flow - step) * D;
         for (let k = 0; Math.exp(r00 + k * D) < rOut; k++) {
           const r = Math.exp(r00 + k * D), len = r * FRAME_L, h = 2 * (r + len) * Math.tan(E) + 4;   // fills the corridor
-          const im = ready[((k - step + ci * 3) % ready.length + ready.length) % ready.length];
+          const im = list[((k - step + ci * 3) % list.length + list.length) % list.length];
           const want = len / h, have = im.width / im.height;                  // cover the frame
           const sw = have > want ? im.height * want : im.width, sh = have > want ? im.height : im.width / want;
           ctx.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, r, -h / 2, len, h);
         }
         // depth: right at the foot of the sun the frames come out of shadow
         ctx.globalAlpha = hv;
-        const bgc = L.dark ? '#121212' : '#E2E1E1', sh0 = ctx.createRadialGradient(0, 0, R0, 0, 0, R0 * SHADE);
-        sh0.addColorStop(0, bgc); sh0.addColorStop(0.45, bgc + 'B0'); sh0.addColorStop(1, bgc + '00');
+        const sh0 = ctx.createRadialGradient(0, 0, R0, 0, 0, R0 * SHADE);
+        sh0.addColorStop(0, bg); sh0.addColorStop(0.45, bg + 'B0'); sh0.addColorStop(1, bg + '00');
         ctx.fillStyle = sh0; ctx.fillRect(R0 - 2, -rOut, rOut, 2 * rOut);
         ctx.restore();
       });
@@ -310,7 +302,7 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
           // a word away from the pointer fades back: its colours go, its body turns grey (opaque, so no colour shows through)
           const dv = dimT[ci].v(t);
           if (ly.k) { if (dv >= 0.99) return; ctx.globalAlpha = 1 - dv; }
-          else if (dv > 0) ctx.fillStyle = mix(fg, L.dark ? '#121212' : '#E2E1E1', 0.62 * dv);
+          else if (dv > 0) ctx.fillStyle = mix(fg, bg, 0.62 * dv);
           wordPath(ci, ly.k);
           ctx.globalAlpha = 1; ctx.fillStyle = ly.col || fg;
         });
@@ -320,24 +312,6 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
         ctx.fillStyle = ly.col || fg;
         const off = -ly.k * fr * 0.05 * g;
         ctx.beginPath(); ctx.arc(cx + off * 0.707, cy - off * 0.707, g * sunS, 0, Math.PI * 2); ctx.fill();
-      }
-      // the sun turns slowly: a few thick square-cut bands inside it (or crescents), cut in the background colour, plain
-      const bg = L.dark ? '#121212' : '#E2E1E1';
-      ctx.globalAlpha = c01((t - 0.3) / 0.6);
-      const rot = reduce ? 0 : -t * SPIN, wmax = g * sunS * 0.11;
-      for (const ly of SUN_MARK === 'none' ? [] : LAYERS.filter(l => !l.k)) {   // no RGB on the bands
-        ctx.fillStyle = ly.col || bg;
-        const da = ly.k * (0.18 + fr), ro = g * sunS * 0.9 + ly.k * Math.max(0.5, g * 0.002);   // faint: a hint of colour, not an outline
-        ctx.beginPath();
-        for (const [s0, len] of SUNBAND) {
-          for (let k = 0; k <= 24; k++) { const a = (s0 + rot + da + len * k / 24) * D2R, X = cx + ro * Math.cos(a), Y = cy - ro * Math.sin(a); if (k) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); }
-          for (let k = 24; k >= 0; k--) {
-            const u = k / 24, a = (s0 + rot + da + len * u) * D2R, r = ro - wmax * (SUN_MARK === 'band' ? 1 : Math.pow(Math.sin(Math.PI * u), 0.75));
-            ctx.lineTo(cx + r * Math.cos(a), cy - r * Math.sin(a));
-          }
-          ctx.closePath();
-        }
-        ctx.fill();
       }
       // after each word a round arrow says it can be opened: it breathes gently, and fills under the pointer
       const br0 = btnR();
@@ -369,8 +343,22 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
 
     resize();
     const ro = new ResizeObserver(resize); ro.observe(cv);
-    const loop = () => { draw(); raf = requestAnimationFrame(loop); };
-    if (!reduce) raf = requestAnimationFrame(loop);
+    // drawn every frame while something moves, at IDLE_FPS once all has settled; not at all while off screen
+    let seen = true, lastT = -1;
+    const busy = (t: number) => t < 4 || exitAt >= 0 || live.current.hover >= 0 || t - kick < 3 ||
+      hovT.some(tw => tw.v(t) > 0.001) || dimT.some(tw => tw.v(t) > 0.001);
+    const loop = () => {
+      raf = requestAnimationFrame(loop);
+      const t = now();
+      if (t < 0) { if (lastT !== -2) { lastT = -2; draw(); } return; }   // waiting for the opening loader: one empty frame
+      if (!busy(t) && t - lastT < 1 / IDLE_FPS - 0.004) return;
+      lastT = t; draw();
+    };
+    const start = () => { if (!reduce && seen && !raf) raf = requestAnimationFrame(loop); };
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+    const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) start(); else stop(); });
+    io.observe(cv);
+    start();
 
     // pointer: which corridor is under it
     const hit = (x: number, y: number) => {
@@ -399,7 +387,7 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
     cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerleave', onLeave); cv.addEventListener('click', onClick);
 
     return () => {
-      cancelAnimationFrame(raf); ro.disconnect();
+      stop(); ro.disconnect(); io.disconnect();
       cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerleave', onLeave); cv.removeEventListener('click', onClick);
     };
   }, []);

@@ -5,6 +5,7 @@ import { PROJECTS } from '../constants';
 import { useNavigate } from 'react-router-dom';
 import { EmphasisText } from './EmphasisText';
 import { WorksLight } from './WorksLight';
+import { STRIP } from './worksStrip';
 import { useApp } from '../contexts/AppContext';
 
 interface WorksPageProps {
@@ -19,14 +20,8 @@ const PARTS: { id: WorkPart; label: string }[] = [
   { id: 'form', label: 'FORM' },
 ];
 
-// behind each word on hover: the cover of every work in that part, then a few gallery pictures, at most nine
-const LIGHT_PARTS = PARTS.map(p => {
-  const ps = PROJECTS.filter(x => x.part === p.id);
-  const covers = ps.map(x => x.image);
-  const more = ps.flatMap(x => x.gallery.flatMap(g => g.type === 'image' ? [g.src] : g.type === 'group' ? g.items.map(i => i.src) : []))
-    .filter(src => /\.(webp|jpe?g|png)$/i.test(src) && !covers.includes(src));
-  return { ...p, images: [...covers, ...more].slice(0, 9) };
-});
+// behind each word on hover: small grey copies of that part's works
+const LIGHT_PARTS = PARTS.map(p => ({ ...p, images: STRIP[p.id] ?? [] }));
 
 export const WorksPage: React.FC<WorksPageProps> = ({ language, part: partId }) => {
   const navigate = useNavigate();
