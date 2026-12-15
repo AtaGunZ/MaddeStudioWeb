@@ -10,7 +10,7 @@ import { usePageTitle } from './usePageTitle';
 import { BarcodeField } from './BarcodeField';
 import { BallDivider, DividerBudget, dividerCount } from './BallDivider';
 import { useApp } from '../contexts/AppContext';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 
 // First sentence as the lead; handles '.', '?' and '!' followed by a space
 const splitLead = (text: string): [string, string] => {
@@ -92,7 +92,8 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ language }) => {
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }, [projectId]);
 
-    if (!project) return null;
+    // a work that is no longer on the site (an old link) leads to the Works page instead of an empty page
+    if (!project) return <Navigate to="/works" replace />;
 
     const currentIndex = PROJECTS.findIndex(p => p.id === project.id);
     const nextProject = PROJECTS[(currentIndex + 1) % PROJECTS.length];
@@ -153,7 +154,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ language }) => {
                                         alt={project.client}
                                         className={`h-8 md:h-12 w-auto object-contain grayscale dark:invert opacity-90 transition-transform 
                                             ${project.client === 'Hiltar' ? 'scale-125' : ''}
-                                            ${(project.client === 'North' || project.client === 'Mehaz') ? 'scale-75' : ''}
+                                            ${project.client === 'North' ? 'scale-75' : ''}
                                             ${project.id === 'acl-reconstruction' ? 'scale-[2]' : ''}`}
                                     />
                                 ) : (
