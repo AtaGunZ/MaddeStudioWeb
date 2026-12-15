@@ -37,6 +37,7 @@ const DLH = 0.002, DLV = 0.05;                // RGB on the letters: radial step
 const FRAME_L = 0.62, FRAME_GAP = 0.035, FLOW = 0.075, SHOW_A = 0.5;   // works behind a hovered word: frame length (share of its
                                                // radius), gap and flow (log radius, a second), strength
 const SHADE = 1.45;                            // the frames come out of shadow by this many sun radii
+const SUN = 0.84;                              // the sun's size where it stands
 const IDLE_FPS = 30;                           // once everything has settled only the rays breathe: half the frames are enough
 
 const c01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -134,8 +135,8 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
 
     // the sun: large, in the corner, its lower left part off the page
     const geo = () => {
-      const g = Math.max(90, Math.min(330, H * 0.25, W * 0.4));
-      return { g, cx: g * 0.5, cy: H - g * 0.24, R0: g * 1.09, r0: g * 1.16 };
+      const G = Math.max(90, Math.min(330, H * 0.25, W * 0.4)), g = G * SUN;   // G places it, g is its radius
+      return { g, cx: G * 0.5, cy: H - G * 0.24, R0: g * 1.09, r0: g * 1.16 };
     };
     const btnR = () => Math.max(16, Math.min(22, geo().g * 0.075));   // the round arrow after each word
     // distance from the sun to the edge along angle a (degrees); words stop below the navigation bar
@@ -265,7 +266,7 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
       cor.forEach((c, ci) => {
         const hv = hovT[ci].v(t) * (1 - ex(0)), list = shots[c.part];
         if (hv <= 0.01 || !list?.length) return;
-        const E = edge[ci] * D2R, rOut = Math.min(Lmax, reach(c.a) + 80);
+        const E = edge[ci] * D2R, rOut = Lmax;   // on past the word, under the bar, off the page
         const a0 = c.a * D2R - E, a1 = c.a * D2R + E;
         ctx.save();
         ctx.globalAlpha = hv * SHOW_A * (L.dark ? 1 : 0.7);
