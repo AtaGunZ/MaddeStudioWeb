@@ -8,8 +8,8 @@ import { GLYPHS } from './worksGlyphs';
 // (log-polar, so each letter keeps its shape and only grows with its distance from the sun), filling their
 // corridor. Letters fly out from behind the sun one by one, outermost first, stretched like streaks of light
 // while fast, and the word settles with a small recoil. A round arrow after each word marks it as a link; crescents inside
-// the sun show it turning. Hovering a corridor slowly widens it, fades the others and lets that part's works pass
-// behind the word in grey, each new one carried out of the sun by a front of light; choosing one
+// the sun show it turning. Hovering a corridor slowly widens it, fades the others and lets that part's works flow
+// out behind the word in grey, frame after frame along the corridor; choosing one
 // sends the letters out past the edge and draws the rays back into the sun before onSelect runs.
 // Thin RGB slivers come from coloured copies drawn a step around the sun.
 
@@ -37,7 +37,7 @@ const DLH = 0.002, DLV = 0.05;                // RGB on the letters: radial step
 const SUNBAND = [[10, 34], [72, 22], [124, 40], [200, 28], [262, 36], [318, 20]];   // marks inside the sun: start, length (degrees)
 const SUN_MARK = 'none' as 'band' | 'crescent' | 'none';   // square-cut bands like the rays, pointed crescents, or a plain sun
 const SPIN = 5;
-const SHOW_P = 1.7, SHOW_WIPE = 1.0, SHOW_A = 0.5;   // works behind a hovered word: seconds each, the light front that brings the next, strength                               // the sun turns this many degrees a second, clockwise
+const FRAME_L = 0.62, FRAME_GAP = 0.035, FLOW = 0.075, SHOW_A = 0.5;   // works behind a hovered word: frame length (share of its radius), gap and flow (log radius, a second), strength                               // the sun turns this many degrees a second, clockwise
 
 const c01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const inOut = (u: number) => { u = c01(u); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
@@ -265,39 +265,29 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
         ctx.fill();
       };
 
-      // behind a hovered word its works pass one after another, each brought out of the sun by a front of light
+      // behind a hovered word its works flow out along the corridor like frames of film carried by the light:
+      // each frame is set along the ray (as the letters are), grows as it moves away from the sun, keeps its picture
+      // all the way out, and the strip never restarts, so the next hover shows other works
       cor.forEach((c, ci) => {
         const hv = hovT[ci].v(t) * (1 - ex(0)), list = shots[c.part];
-        if (hv <= 0.01 || !list || !list.some(Boolean)) return;
-        const a0 = (c.a - edge[ci]) * D2R, a1 = (c.a + edge[ci]) * D2R, rOut = Math.min(Lmax, reach(c.a) + 60);
-        const wedge = (r1: number) => {
-          ctx.beginPath(); ctx.arc(cx, cy, R0, -a1, -a0); ctx.arc(cx, cy, Math.max(R0, r1), -a0, -a1, true); ctx.closePath();
-        };
-        let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;                       // the corridor's box on the page
-        for (const a of [a0, (a0 + a1) / 2, a1]) for (const r of [R0, rOut]) {
-          const X = cx + r * Math.cos(a), Y = cy - r * Math.sin(a);
-          x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y);
-        }
-        x0 = Math.max(x0, 0); y0 = Math.max(y0, 0); x1 = Math.min(x1, W); y1 = Math.min(y1, H);
-        const ready = list.filter(Boolean) as HTMLCanvasElement[];
-        const tau = reduce ? 0 : Math.max(0, t - hovAt[ci]), n = Math.floor(tau / SHOW_P), u = tau - n * SHOW_P;
-        const pic = (k: number, life: number) => {                          // cover the box, easing in slowly from a little closer
-          const im = ready[((k % ready.length) + ready.length) % ready.length];
-          const bw = x1 - x0, bh = y1 - y0, z = 1.1 - 0.1 * c01(life / (SHOW_P * 2)), sc = Math.max(bw / im.width, bh / im.height) * z;
-          const dw = im.width * sc, dh = im.height * sc;
-          ctx.drawImage(im, x0 + (bw - dw) / 2, y0 + (bh - dh) / 2, dw, dh);
-        };
+        const ready = (list ?? []).filter(Boolean) as HTMLCanvasElement[];
+        if (hv <= 0.01 || !ready.length) return;
+        const E = edge[ci] * D2R, rOut = Math.min(Lmax, reach(c.a) + 80);
+        const a0 = c.a * D2R - E, a1 = c.a * D2R + E;
         ctx.save();
         ctx.globalAlpha = hv * SHOW_A * (L.dark ? 1 : 0.7);
-        wedge(rOut); ctx.clip();
-        if (n > 0) pic(n - 1, u + SHOW_P);
-        const front = n > 0 ? R0 + (rOut - R0) * inOut(u / SHOW_WIPE) : rOut;
-        wedge(front); ctx.clip(); pic(n, u);
-        ctx.restore();
-        if (n > 0 && u < SHOW_WIPE && !reduce) {                            // the front itself: a thin bright arc, fading as it goes
-          ctx.globalAlpha = hv * 0.5 * (1 - u / SHOW_WIPE); ctx.strokeStyle = fg; ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.arc(cx, cy, front, -a1, -a0); ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.beginPath(); ctx.arc(cx, cy, R0, -a1, -a0); ctx.arc(cx, cy, rOut, -a0, -a1, true); ctx.closePath(); ctx.clip();
+        ctx.translate(cx, cy); ctx.rotate(-c.a * D2R);                      // x runs out along the corridor
+        const D = Math.log(1 + FRAME_L) + FRAME_GAP, flow = (reduce ? 0 : t * FLOW) / D;
+        const step = Math.floor(flow), r00 = Math.log(R0) - D + (flow - step) * D;
+        for (let k = 0; Math.exp(r00 + k * D) < rOut; k++) {
+          const r = Math.exp(r00 + k * D), len = r * FRAME_L, h = 2 * (r + len) * Math.tan(E) + 4;
+          const im = ready[((k - step + ci * 3) % ready.length + ready.length) % ready.length];
+          const want = len / h, have = im.width / im.height;                  // cover the frame
+          const sw = have > want ? im.height * want : im.width, sh = have > want ? im.height : im.width / want;
+          ctx.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, r, -h / 2, len, h);
         }
+        ctx.restore();
       });
 
       for (const ly of LAYERS) {
