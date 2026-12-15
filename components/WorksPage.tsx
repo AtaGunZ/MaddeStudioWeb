@@ -1,11 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { motion } from 'framer-motion';
 import { Language, WorkPart } from '../types';
 import { PROJECTS } from '../constants';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { EmphasisText } from './EmphasisText';
 import { WorksLight } from './WorksLight';
-import { WorksIndex } from './WorksIndex';
-import { WorksLine } from './WorksLine';
-import { WorksSlit } from './WorksSlit';
 import { STRIP } from './worksStrip';
 import { useApp } from '../contexts/AppContext';
 
@@ -21,20 +20,13 @@ const PARTS: { id: WorkPart; label: string }[] = [
   { id: 'form', label: 'FORM' },
 ];
 
-// the ways a part's works can be shown, to compare (?v=a|b|c)
-const VIEWS = [
-  { id: 'a', en: 'Index', tr: 'Liste' },
-  { id: 'b', en: 'Square and ball', tr: 'Kare ve top' },
-  { id: 'c', en: 'Slit', tr: 'Yarık' },
-];
-
 // behind each word on hover: small grey copies of that part's works
 const LIGHT_PARTS = PARTS.map(p => ({ ...p, images: STRIP[p.id] ?? [] }));
 
 export const WorksPage: React.FC<WorksPageProps> = ({ language, part: partId }) => {
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
   const { darkMode } = useApp();
+  const [hovered, setHovered] = useState<string | null>(null);
   const part = PARTS.find(p => p.id === partId);
 
   if (!part) {
@@ -57,22 +49,51 @@ export const WorksPage: React.FC<WorksPageProps> = ({ language, part: partId }) 
   }
 
   const list = PROJECTS.filter(p => p.part === part.id);
-  const name = part.label.charAt(0) + part.label.slice(1).toLowerCase();
-  const view = VIEWS.find(v => v.id === params.get('v')) ?? VIEWS[0];
-  const props = { projects: list, label: part.label, language, onOpen: (id: string) => navigate(`/works/${id}`), onBack: () => navigate('/works') };
   return (
-    <section key={`works-${part.id}-${view.id}`} className={`relative ${view.id === 'a' ? '' : 'h-[100svh] min-h-[520px]'}`}>
-      <h1 className="sr-only">{name}</h1>
-      {view.id === 'a' ? <WorksIndex {...props} /> : view.id === 'b' ? <WorksLine {...props} /> : <WorksSlit {...props} />}
-      {/* for comparing the three ways of showing a part; goes once one is chosen */}
-      <div className="fixed left-1/2 -translate-x-1/2 bottom-4 z-40 flex gap-1 p-1 rounded-full bg-madde-paper/80 dark:bg-madde-black/80 backdrop-blur border border-black/10 dark:border-white/15 font-mono text-[10px] uppercase tracking-widest">
-        {VIEWS.map(v => (
-          <button key={v.id} type="button" onClick={() => setParams({ v: v.id }, { replace: true })}
-            className={`px-3 py-1.5 rounded-full transition-colors ${v.id === view.id ? 'bg-madde-black text-madde-white dark:bg-madde-white dark:text-madde-black' : 'text-madde-gray hover:text-madde-black dark:hover:text-madde-white'}`}>
-            {v.id.toUpperCase()} · {language === Language.EN ? v.en : v.tr}
-          </button>
+    <motion.section
+      key={`works-${part.id}`}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="pt-40 md:pt-48 pb-24 px-6 md:px-12 min-h-screen"
+    >
+      <div className="flex items-baseline justify-between mb-10 md:mb-14">
+        <h1 className="text-4xl md:text-6xl font-bold tracking-tighter leading-none">{part.label.charAt(0) + part.label.slice(1).toLowerCase()}</h1>
+        <button onClick={() => navigate('/works')} className="font-mono text-xs uppercase tracking-widest text-madde-gray hover:text-madde-black dark:hover:text-madde-white transition-colors">
+          {language === Language.EN ? '← All parts' : '← Tüm bölümler'}
+        </button>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        {list.map((project, index) => (
+          <motion.article
+            key={project.id}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.1 }}
+            className="group cursor-pointer"
+            onClick={() => navigate(`/works/${project.id}`)}
+            onMouseEnter={() => setHovered(project.id)}
+            onMouseLeave={() => setHovered(h => (h === project.id ? null : h))}
+          >
+            <div className={`w-full aspect-square overflow-hidden mb-4 ${project.heroFit === 'contain' ? 'bg-neutral-900 dark:bg-black' : 'bg-transparent'}`}>
+              <img loading="lazy" decoding="async"
+                src={project.image}
+                style={{ objectPosition: project.heroPosition }}
+                alt={project.title}
+                className={`w-full h-full ${project.heroFit === 'contain' ? 'object-contain p-8' : 'object-cover'} opacity-90 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700 grayscale group-hover:grayscale-0`}
+              />
+            </div>
+            <div className="flex flex-col border-t border-gray-300 dark:border-gray-700 pt-3">
+              <h4 className="text-lg font-medium group-hover:translate-x-1 transition-transform mb-1">
+                {project.title}
+              </h4>
+              <div className="text-xs max-h-[2.75em] overflow-hidden">
+                <EmphasisText text={project.description[language]} active={hovered === project.id} id={`wp-blur-${project.id}`} className="text-xs" />
+              </div>
+            </div>
+          </motion.article>
         ))}
       </div>
-    </section>
+    </motion.section>
   );
 };
