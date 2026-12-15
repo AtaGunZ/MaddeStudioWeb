@@ -19,6 +19,15 @@ const PARTS: { id: WorkPart; label: string }[] = [
   { id: 'form', label: 'FORM' },
 ];
 
+// behind each word on hover: the cover of every work in that part, then a few gallery pictures, at most nine
+const LIGHT_PARTS = PARTS.map(p => {
+  const ps = PROJECTS.filter(x => x.part === p.id);
+  const covers = ps.map(x => x.image);
+  const more = ps.flatMap(x => x.gallery.flatMap(g => g.type === 'image' ? [g.src] : g.type === 'group' ? g.items.map(i => i.src) : []))
+    .filter(src => /\.(webp|jpe?g|png)$/i.test(src) && !covers.includes(src));
+  return { ...p, images: [...covers, ...more].slice(0, 9) };
+});
+
 export const WorksPage: React.FC<WorksPageProps> = ({ language, part: partId }) => {
   const navigate = useNavigate();
   const { darkMode } = useApp();
@@ -31,7 +40,7 @@ export const WorksPage: React.FC<WorksPageProps> = ({ language, part: partId }) 
         {/* full height from the very top: the rays run on under the glass navigation bar */}
         <div className="relative w-full h-full">
           <WorksLight
-            parts={PARTS}
+            parts={LIGHT_PARTS}
             dark={darkMode}
             onSelect={id => navigate(`/works/${id}`)}
             ariaLabel={language === Language.EN ? 'Parts of the work' : 'İşin bölümleri'}
