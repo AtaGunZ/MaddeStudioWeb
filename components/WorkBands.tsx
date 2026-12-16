@@ -1,22 +1,26 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { motion, useMotionValue, useReducedMotion, useSpring } from 'framer-motion';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, motion, useAnimate, useMotionValue, useReducedMotion, useSpring } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { Language, Project, WorkPart } from '../types';
 import { GLYPHS } from './worksGlyphs';
+import { ASPECT } from './worksMedia';
 import { useApp } from '../contexts/AppContext';
 
 // One part of the work (Interactive, Product, Form) as three bands laid across the page, read by scrolling.
-// The page holds still while scrolling moves the bands sideways; every work is one column through the three
-// bands: its picture or film above, its words in the middle, its details below. The bands do not move as
-// one: between two works the top band runs ahead and the bottom one lags, so the columns break into a
-// brick bond, and as the next work arrives they close again into one straight column. The movement follows
-// the scroll with a little give, and slows at each work so it rests there without being held. The work
-// coming to rest gathers colour and a faint ground of its own; the ones leaving fade to grey.
-// More works make more columns and a longer scroll by themselves; a line at the foot marks where each one is.
+// The page holds still while scrolling moves the bands sideways. Every work takes as much of the bands as it
+// has to show: its films and pictures at their own proportions, the larger ones above and the smaller ones
+// below, and its words in the middle band, which stay in view while the work passes. A work with much in it
+// is long; one with little is short; the foot line shows each one at its length.
+// Between two works the bands do not move as one: the top band runs ahead and the bottom one lags, so the
+// works break apart like a brick bond and close again as the next one arrives. The work in the middle of the
+// page has its colour and a faint ground of its own; the others fade to grey. Films play, without sound,
+// while they are in view; choosing a film or a picture opens it on its own, films with sound.
 // The page opens as the Works light closed: the part's name flies in from the left in the light study's
 // letters, stretched and split into colour while fast, and the band lines draw out like straightened rays.
-// It ends on one panel across all three bands: the next part's name in outline, in the middle of the page;
-// choosing it sends those letters out to the right, and the next part's name comes in from the left.
+// It ends on one panel across all three bands, the next part's name in the middle of the page; choosing it
+// sends those letters out to the right, and the next part's name comes in from the left. The big letters
+// start a little, and split into colour, as the pointer comes onto them.
 
 export interface BandPart { id: WorkPart; label: string }
 
@@ -28,17 +32,53 @@ interface Props {
 }
 
 const RGB = ['#2430FF', '#FF2020', '#1EE4FF', '#FFE620'];   // the light study's colour slivers
-const RHYTHM = [0.44, 0.36, 0.5, 0.4];                       // work column widths in turn (shares of the page width)
 const BANDS = [0.47, 0.24];                                   // top and middle band heights (shares); the bottom takes the rest
 const LEAD = [-0.2, 0, 0.15];                                 // how far each band runs ahead (−) or lags between two works
-const DWELL = 0.7;                                            // 0: scrolling moves evenly; 1: it stops still at each work
-const PACE = 1.15;                                            // page scrolled per pixel the bands move
+const DWELL = 0.7;                                            // 0: moving from work to work is even; 1: it stops still at each
+const PACE = 1.15;                                            // page scrolled per pixel the bands move, from work to work
+const READ = 0.75;                                            // … and along a work
 const GIVE = 0.14;                                            // how long the bands take to catch up with the scroll (s)
+const INSET = 12, GAP = 12;                                   // around and between a work's films and pictures
 const EASE = [0.65, 0, 0.35, 1] as const;
+
+// The two works told on pages of their own keep their films and pictures there; these are the ones the bands show.
+const CASE_MEDIA: Record<string, { src: string; poster?: string }[]> = {
+  'sudi-reels': [
+    { src: '/works/Sudi_Reels/sudi_reel_02.mp4', poster: '/works/Sudi_Reels/poster_02.jpg' },
+    { src: '/works/Sudi_Reels/sudi_reel_01.mp4', poster: '/works/Sudi_Reels/poster_01.jpg' },
+    { src: '/works/Sudi_Reels/output_kofte.jpg' },
+    { src: '/works/Sudi_Reels/output_nar.jpg' },
+    { src: '/works/Sudi_Reels/output_top.jpg' },
+    { src: '/works/Sudi_Reels/output_barg.jpg' },
+    { src: '/works/Sudi_Reels/output_cocuk.jpg' },
+    { src: '/works/Sudi_Reels/output_kadin.jpg' },
+    { src: '/works/Sudi_Reels/output_final_grade.jpg' },
+  ],
+  wizepod: [
+    { src: '/works/Wizepod/videohero.mp4' },
+    { src: '/works/Wizepod_AI/scene_wide.jpg?v=20260927' },
+    { src: '/works/Wizepod_AI/ecom_hero.jpg?v=20260927' },
+    { src: '/works/Wizepod_AI/apply_final.jpg?v=20260927' },
+    { src: '/works/Wizepod_AI/worn_sensor.jpg?v=20260927' },
+    { src: '/works/Wizepod/video1.mp4' },
+    { src: '/works/Wizepod/1.webp' },
+    { src: '/works/Wizepod/video3.mp4' },
+    { src: '/works/Wizepod_AI/product_00.jpg?v=20260927' },
+    { src: '/works/Wizepod_AI/product_01.jpg?v=20260927' },
+    { src: '/works/Wizepod_AI/product_02.jpg?v=20260927' },
+    { src: '/works/Wizepod_AI/product_03.jpg?v=20260927' },
+    { src: '/works/Wizepod_AI/product_04.jpg?v=20260927' },
+    { src: '/works/Wizepod/2.webp' },
+    { src: '/works/Wizepod/3.webp' },
+    { src: '/works/Wizepod/4.webp' },
+    { src: '/works/Wizepod/video2.mp4' },
+  ],
+};
 
 const c01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const smooth = (x: number) => { x = c01(x); return x * x * (3 - 2 * x); };
 const dwell = (u: number) => u - (DWELL * Math.sin(2 * Math.PI * u)) / (2 * Math.PI);
+const two = (n: number) => String(n).padStart(2, '0');
 
 // a word in the light study's face: each letter as an SVG path (unit = cap height, y down)
 const glyphPath = (ch: string) =>
@@ -50,17 +90,27 @@ const glyphPath = (ch: string) =>
 const wordWidth = (w: string) => [...w].reduce((s, ch) => s + (GLYPHS[ch]?.w ?? 0.3), 0);
 const placeWord = (w: string) => { let x = 0; return [...w].map(ch => { const at = x, gw = GLYPHS[ch]?.w ?? 0.3; x += gw; return { ch, at, w: gw }; }); };
 
-// what a work shows: its picture or film, and up to three details (pictures, film stills) from its pages
-const detailsOf = (p: Project) => {
-  const out: string[] = [];
-  const add = (s?: string) => { if (s && s !== p.image && !out.includes(s) && !/\.(mp4|webm|mov)$/i.test(s)) out.push(s); };
+// everything a work has to show, in the order it is written: its first film or picture, its other films, then its pages
+interface Media { src: string; film: boolean; poster?: string; ar: number }
+const isFilm = (s: string) => /\.(mp4|webm|mov)(\?|$)/i.test(s);
+const mediaOf = (p: Project): Media[] => {
+  const out: Media[] = [], seen = new Set<string>();
+  const add = (src?: string, poster?: string) => {
+    const key = src?.split('?')[0];
+    if (!src || !key || seen.has(key)) return;
+    seen.add(key);
+    const film = isFilm(src);
+    out.push({ src, film, poster, ar: ASPECT[key] ?? (film ? 16 / 9 : 1.5) });
+  };
+  if (p.heroVideo) add(p.heroVideo.src, p.heroVideo.poster); else add(p.image);
+  p.extraVideos?.forEach(v => add(v.src, v.poster));
+  CASE_MEDIA[p.id]?.forEach(m => add(m.src, m.poster));
   for (const g of p.gallery) {
     if (g.type === 'image') add(g.src);
+    else if (g.type === 'video') add(g.src, g.poster);
     else if (g.type === 'group') g.items.forEach(i => add(i.src));
-    else if (g.type === 'video') add(g.poster);
   }
-  p.extraVideos?.forEach(v => add(v.poster));
-  return out.slice(0, 3);
+  return out;
 };
 const yearsOf = (list: Project[]) => {
   const ys = list.flatMap(p => (p.year.match(/\d{4}/g) ?? []).map(Number));
@@ -69,18 +119,21 @@ const yearsOf = (list: Project[]) => {
   return a === b ? `${a}` : `${a}–${b}`;
 };
 
+interface Placed { m: Media; i: number; band: 0 | 2; x: number; w: number }
 interface Layout {
-  vw: number; top: number; rail: number; a: number; b: number; c: number; pad: number;
-  cap: number; widths: number[]; lefts: number[]; stops: number[]; lens: number[]; total: number;
+  vw: number; top: number; rail: number; a: number; b: number; c: number; pad: number; cap: number; textW: number;
+  widths: number[]; lefts: number[]; works: Placed[][];
+  stops: { x: number; col: number }[]; lens: number[]; at: number[]; total: number; first: number[]; lastOf: number[];
 }
 
-// a work's look as it comes to rest (f: 0 away, 1 at rest), driven by --f on its cells
+// a work's look as it comes to the middle (f: 0 away, 1 there), driven by --f on its cells
 const FADE: React.CSSProperties = { opacity: 'calc(0.42 + 0.58 * var(--f, 0))' };
 const IMG: React.CSSProperties = {
   opacity: 'calc(0.5 + 0.5 * var(--f, 0))',
   filter: 'grayscale(calc(1 - var(--f, 0)))',
   transform: 'scale(calc(1.05 - 0.05 * var(--f, 0)))',
 };
+const MONO = 'font-mono text-[10px] md:text-[11px] uppercase tracking-widest';
 
 export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) => {
   const navigate = useNavigate();
@@ -92,13 +145,18 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
   const stageRef = useRef<HTMLDivElement>(null);
   const bandRefs = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
   const endRef = useRef<HTMLDivElement>(null);
-  const cellRefs = useRef<(HTMLDivElement | null)[]>([]);   // [col * 3 + band]
+  const cellRefs = useRef<(HTMLDivElement | null)[]>([]);     // [col * 3 + band]
+  const textRefs = useRef<(HTMLDivElement | null)[]>([]);     // [col]: a work's words, kept in view along it
+  const filmRefs = useRef<Record<string, HTMLVideoElement | null>>({});   // `${col}:${i}`
   const fillRef = useRef<HTMLDivElement>(null);
   const cueRef = useRef<HTMLDivElement>(null);
-  const videoRefs = useRef<Record<number, HTMLVideoElement | null>>({});
+  const redraw = useRef<() => void>(() => {});
   const [L, setL] = useState<Layout | null>(null);
-  const [active, setActive] = useState(0);          // the column at rest: 0 the part's name, 1… the works, last the way on
+  const [active, setActive] = useState(0);          // the column in the middle: 0 the part's name, 1… the works, last the way on
   const [leaving, setLeaving] = useState(false);
+  const [view, setView] = useState<{ col: number; i: number } | null>(null);   // a film or picture open on its own
+  const viewing = useRef(false);
+  viewing.current = !!view;
 
   const word = part.label;
   const partNo = parts.findIndex(p => p.id === part.id);
@@ -106,12 +164,10 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
   const cols = projects.length + 2;
   const last = cols - 1;
   const landed = 0.35 + (word.length - 1) * 0.067 + 0.55;   // when the name's first letter has landed (s)
-  const meta = useMemo(() => {
-    const services = [...new Set(projects.flatMap(p => p.services))];
-    return { years: yearsOf(projects), services };
-  }, [projects]);
+  const media = useMemo(() => projects.map(mediaOf), [projects]);
+  const meta = useMemo(() => ({ years: yearsOf(projects), services: [...new Set(projects.flatMap(p => p.services))] }), [projects]);
 
-  // the bands' measures, from the page size
+  // the bands' measures, from the page size and what each work has to show
   useLayoutEffect(() => {
     const measure = () => {
       const st = stageRef.current; if (!st) return;
@@ -121,53 +177,94 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
       const ww = wordWidth(word);
       const cap = Math.min(a * 0.6, (vw * (narrow ? 0.86 : 0.9) - 2 * pad) / ww);
       const titleW = Math.max(vw * (narrow ? 0.86 : 0.42), ww * cap + 2 * pad);
-      const workW = (i: number) => (narrow ? vw * 0.84 : Math.min(760, Math.max(360, vw * RHYTHM[i % RHYTHM.length])));
-      const widths = [titleW, ...projects.map((_, i) => workW(i)), vw];   // the way on fills the page
+      const textW = narrow ? vw * 0.86 : Math.min(680, Math.max(480, vw * 0.42));
+      const hA = a - 2 * INSET, hC = c - 2 * INSET;
+      // a work's films and pictures in two rows: the first one and the films above (unless the top row has run well
+      // ahead), the very wide ones below, every other one in whichever row is shorter so far, so the two rows keep pace
+      // with the order they are written in
+      const works = media.map(list => {
+        let la = 0, lc = 0;
+        return list.map((m, i): Placed => {
+          const wa = hA * m.ar;
+          const above = i === 0 || (m.ar <= 2.4 && (m.film ? la - lc <= wa + hA * 1.2 : la <= lc));
+          if (above) { const p = { m, i, band: 0 as const, x: INSET + la, w: wa }; la += wa + GAP; return p; }
+          const p = { m, i, band: 2 as const, x: INSET + lc, w: hC * m.ar }; lc += p.w + GAP; return p;
+        });
+      });
+      const workW = works.map(list => Math.max(textW, ...list.map(p => p.x + p.w + INSET)));
+      const widths = [titleW, ...workW, vw];   // the way on fills the page
       const lefts: number[] = []; let x = 0;
       for (const w of widths) { lefts.push(x); x += w; }
-      // where the bands stand when a column is at rest: the name at the start, each work and the way on in the middle
-      const stops = [0];
-      for (let i = 1; i < cols; i++) stops.push(Math.min(stops[i - 1] - 1, -(lefts[i] + widths[i] / 2 - vw / 2)));
-      const lens = stops.slice(1).map((s, i) => (stops[i] - s) * PACE);
-      setL({ vw, top, rail, a, b, c, pad, cap, widths, lefts, stops, lens, total: lens.reduce((s, v) => s + v, 0) });
+      // where the bands rest: the name at the start; a short work in the middle, a long one at its start and at its
+      // end, read in between; the way on filling the page
+      const edge = vw * (narrow ? 0.05 : 0.07);
+      const stops = [{ x: 0, col: 0 }];
+      workW.forEach((w, k) => {
+        const col = k + 1, l = lefts[col];
+        if (w <= vw - 2 * edge) stops.push({ x: -(l + w / 2 - vw / 2), col });
+        else stops.push({ x: -(l - edge), col }, { x: -(l + w - vw + edge), col });
+      });
+      stops.push({ x: -lefts[last], col: last });
+      for (let i = 1; i < stops.length; i++) stops[i].x = Math.min(stops[i].x, stops[i - 1].x - 1);
+      const lens = stops.slice(1).map((s, i) => (stops[i].x - s.x) * (s.col === stops[i].col ? READ : PACE));
+      const at = [0]; lens.forEach(l => at.push(at[at.length - 1] + l));
+      const first: number[] = [], lastOf: number[] = [];
+      stops.forEach((s, i) => { if (first[s.col] === undefined) first[s.col] = i; lastOf[s.col] = i; });
+      setL({ vw, top, rail, a, b, c, pad, cap, textW, widths, lefts, works, stops, lens, at, total: at[at.length - 1], first, lastOf });
     };
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [word, projects, cols]);
+  }, [word, media, last]);
 
   // scrolling moves the bands: they follow the scroll with a little give
   useEffect(() => {
     if (!L) return;
     let raf = 0, shown = -1, lastT = 0, now = -1;
-    const fs: number[] = [];
+    const fs: number[] = [], offs: number[] = [];
+    const films = L.works.flatMap((list, k) => list.filter(p => p.m.film).map(p => ({ ...p, col: k + 1, key: `${k + 1}:${p.i}` })));
     const target = () => {
       const root = rootRef.current;
       return root ? Math.min(L.total, Math.max(0, -root.getBoundingClientRect().top)) : 0;
     };
     const draw = (p: number) => {
-      let j = 0, acc = 0;
-      while (j < L.lens.length - 1 && acc + L.lens[j] < p) acc += L.lens[j++];
-      const u = c01((p - acc) / L.lens[j]);
-      const e = reduce ? u : dwell(u);
-      const d = L.stops[j] - L.stops[j + 1];
-      const x = L.stops[j] - d * e;
-      // the last stretch, onto the way on, stays straight
-      const bend = reduce || j === L.lens.length - 1 ? 0 : Math.sin(Math.PI * e) * Math.min(d, L.vw * 0.6);
-      bandRefs.forEach((r, i) => { if (r.current) r.current.style.transform = `translate3d(${(x + LEAD[i] * bend).toFixed(1)}px,0,0)`; });
+      const { vw, stops, lens, at, lefts, widths } = L;
+      let j = 0;
+      while (j < lens.length - 1 && at[j + 1] < p) j++;
+      const u = c01((p - at[j]) / lens[j]);
+      const along = stops[j].col === stops[j + 1].col;
+      const e = reduce || along ? u : dwell(u);
+      const d = stops[j].x - stops[j + 1].x;
+      const x = stops[j].x - d * e;
+      // between two works the bands part; along a work, and onto the way on, they stay together
+      const bend = reduce || along || j === lens.length - 1 ? 0 : Math.sin(Math.PI * e) * Math.min(d, vw * 0.6);
+      const bx = LEAD.map(l => x + l * bend);
+      bandRefs.forEach((r, i) => { if (r.current) r.current.style.transform = `translate3d(${bx[i].toFixed(1)}px,0,0)`; });
       if (endRef.current) endRef.current.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
       if (fillRef.current) fillRef.current.style.transform = `scaleX(${(p / L.total).toFixed(4)})`;
       if (cueRef.current) cueRef.current.style.opacity = String(1 - c01(p / 80));
-      // each work's nearness to rest, from how far its middle is from the middle of the page
       for (let col = 1; col < last; col++) {
-        const mid = x + L.lefts[col] + L.widths[col] / 2;
-        const f = 1 - smooth((Math.abs(mid - L.vw / 2) / L.widths[col] - 0.08) / 0.75);
-        if (Math.abs((fs[col] ?? -1) - f) < 0.004) continue;
-        fs[col] = f;
-        for (let band = 0; band < 3; band++) cellRefs.current[col * 3 + band]?.style.setProperty('--f', f.toFixed(3));
+        const s = x + lefts[col], w = widths[col];
+        // nearness to the middle of the page
+        const f = 1 - smooth(Math.max(0, s - vw / 2, vw / 2 - s - w) / (vw * 0.3));
+        if (Math.abs((fs[col] ?? -1) - f) >= 0.004) {
+          fs[col] = f;
+          for (let band = 0; band < 3; band++) cellRefs.current[col * 3 + band]?.style.setProperty('--f', f.toFixed(3));
+        }
+        // the work's words stay at the left of the page while the rest of it passes
+        const off = Math.round(Math.min(Math.max(-s, 0), w - L.textW));
+        if (offs[col] !== off) { offs[col] = off; const t = textRefs.current[col]; if (t) t.style.transform = `translate3d(${off}px,0,0)`; }
       }
-      const at = u < 0.5 ? j : j + 1;
-      if (at !== now) { now = at; setActive(at); }
+      // films play, without sound, while at least half of one is in view
+      for (const fm of films) {
+        const el = filmRefs.current[fm.key]; if (!el) continue;
+        const s = bx[fm.band] + lefts[fm.col] + fm.x;
+        const on = !reduce && !viewing.current && (Math.min(s + fm.w, vw) - Math.max(s, 0)) / fm.w > 0.5;
+        if (on && el.paused) el.play().catch(() => {});
+        else if (!on && !el.paused) el.pause();
+      }
+      const col = u < 0.5 ? stops[j].col : stops[j + 1].col;
+      if (col !== now) { now = col; setActive(col); }
     };
     const frame = (t: number) => {
       raf = 0;
@@ -180,36 +277,34 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
       if (shown !== p) raf = requestAnimationFrame(frame); else lastT = 0;
     };
     const ask = () => { if (!raf) raf = requestAnimationFrame(frame); };
+    // a sideways swipe on a touchpad scrolls too
+    const wheel = (e: WheelEvent) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.2) window.scrollBy(0, e.deltaX); };
+    redraw.current = () => draw(shown);
     shown = target(); draw(shown);
     window.addEventListener('scroll', ask, { passive: true });
-    return () => { window.removeEventListener('scroll', ask); cancelAnimationFrame(raf); };
+    window.addEventListener('wheel', wheel, { passive: true });
+    return () => { window.removeEventListener('scroll', ask); window.removeEventListener('wheel', wheel); cancelAnimationFrame(raf); };
   }, [L, reduce, last]);
 
-  // bring a column to rest: by clicking it, a mark on the foot line, or with the arrow keys
+  // films in the bands stop while one is open on its own, and go on after
+  useEffect(() => { redraw.current(); }, [view]);
+
+  // bring a column to the middle: by clicking it, its line at the foot, or with the arrow keys
   const goTo = (col: number) => {
     const root = rootRef.current; if (!root || !L) return;
     const k = Math.max(0, Math.min(last, col));
-    const top = root.getBoundingClientRect().top + window.scrollY + L.lens.slice(0, k).reduce((s, v) => s + v, 0);
-    window.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
+    window.scrollTo({ top: root.getBoundingClientRect().top + window.scrollY + L.at[L.first[k]], behavior: reduce ? 'auto' : 'smooth' });
   };
   const activeRef = useRef(active); activeRef.current = active;
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLElement && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if (viewing.current || (e.target instanceof HTMLElement && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return;
       if (e.key === 'ArrowRight') { e.preventDefault(); goTo(activeRef.current + 1); }
       if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(activeRef.current - 1); }
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   });
-
-  // a work's film plays only while it is at rest
-  useEffect(() => {
-    (Object.entries(videoRefs.current) as [string, HTMLVideoElement | null][]).forEach(([k, v]) => {
-      if (!v) return;
-      if (+k === active) v.play().catch(() => {}); else v.pause();
-    });
-  }, [active]);
 
   // on to the next part: its letters leave to the right first
   const goOn = () => {
@@ -221,91 +316,110 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
 
   const line = 'bg-madde-black/25 dark:bg-white/20';
   const muted = 'text-madde-gray dark:text-zinc-500';
-  const mono = 'font-mono text-[10px] md:text-[11px] uppercase tracking-widest';
 
-  // a column's cell in one band
-  const cell = (col: number, band: number): React.ReactNode => {
+  // the part's own column: its name, what is in it, and how to read it
+  const head = (band: number): React.ReactNode => {
     if (!L) return null;
-    if (col === 0) {
-      if (band === 0) return <TitleWord word={word} cap={L.cap} pad={L.pad} reduce={reduce} dark={darkMode} />;
-      if (band === 1) return (
-        <div className="h-full flex flex-col justify-between" style={{ padding: L.pad }}>
-          <p className={mono}>
-            {String(partNo + 1).padStart(2, '0')} — {word}
-            <span className={muted}> · {projects.length} {en ? (projects.length === 1 ? 'work' : 'works') : 'iş'}{meta.years && ` · ${meta.years}`}</span>
-          </p>
-          <p className={`${mono} ${muted} leading-relaxed max-w-xl`}>{meta.services.join(' / ')}</p>
-        </div>
-      );
-      return (
-        <div ref={cueRef} className="h-full flex items-end" style={{ padding: L.pad }}>
-          <div className={`${mono} ${muted} flex items-center gap-4`}>
-            <span>{en ? 'Scroll' : 'Kaydır'}</span>
-            <span className="relative block w-16 h-px overflow-hidden">
-              <span className={`absolute inset-0 ${line}`} />
-              {!reduce && (
-                <motion.span className="absolute inset-y-0 left-0 w-6 bg-current"
-                  animate={{ x: [-24, 64] }} transition={{ duration: 1.6, repeat: Infinity, ease: EASE, repeatDelay: 0.4 }} />
-              )}
-            </span>
-          </div>
-        </div>
-      );
-    }
-    const p = projects[col - 1];
-    if (band === 0) {
-      const contain = p.heroFit === 'contain';
-      return (
-        <div className="h-full p-3">
-          <div className={`relative w-full h-full overflow-hidden ${contain ? 'bg-neutral-900' : 'bg-madde-black/5 dark:bg-white/5'}`}>
-            {p.heroVideo ? (
-              <video ref={v => { videoRefs.current[col] = v; }} src={p.heroVideo.src} poster={p.heroVideo.poster ?? p.image}
-                muted loop playsInline preload="none" style={IMG}
-                className="absolute inset-0 w-full h-full object-cover will-change-transform" />
-            ) : (
-              <img src={p.image} alt={p.title} loading="lazy" decoding="async"
-                style={{ ...IMG, objectPosition: p.heroPosition }}
-                className={`absolute inset-0 w-full h-full ${contain ? 'object-contain p-6' : 'object-cover'} will-change-transform`} />
-            )}
-          </div>
-        </div>
-      );
-    }
+    if (band === 0) return <TitleWord word={word} cap={L.cap} pad={L.pad} reduce={reduce} dark={darkMode} />;
     if (band === 1) return (
-      <div className="h-full flex gap-6" style={{ ...FADE, padding: L.pad }}>
-        <div className="flex flex-col justify-between min-w-0 shrink-0 w-full md:w-[44%]">
-          <div>
-            <p className={`${mono} mb-3 flex items-center gap-2 font-bold`}>
-              <span className="inline-block w-2 h-2 bg-current" />
-              {String(col).padStart(2, '0')}
-              <span className={`${muted} font-normal`}>/ {String(projects.length).padStart(2, '0')}</span>
-            </p>
-            <h2 className="text-2xl md:text-[1.9rem] font-bold tracking-tight leading-[1.02]">{p.title}</h2>
-          </div>
-          <p className={`${mono} ${muted} truncate`}>{p.year} · {p.client}</p>
-        </div>
-        <div className="hidden md:flex flex-col justify-between min-w-0">
-          <p className="text-[13px] leading-relaxed text-madde-black/80 dark:text-white/75 line-clamp-4">{p.description[language]}</p>
-          <p className={`${mono} ${muted} truncate`}>{p.services.join(' / ')}</p>
-        </div>
-      </div>
-    );
-    const det = detailsOf(p);
-    if (!det.length) return (
-      <div className="h-full flex items-end" style={{ ...FADE, padding: L.pad }}>
-        <p className={`text-[13px] leading-relaxed ${muted} line-clamp-5 max-w-md`}>{p.challenge[language]}</p>
+      <div className="h-full flex flex-col justify-between" style={{ padding: L.pad }}>
+        <p className={MONO}>
+          {two(partNo + 1)} — {word}
+          <span className={muted}> · {projects.length} {en ? (projects.length === 1 ? 'work' : 'works') : 'iş'}{meta.years && ` · ${meta.years}`}</span>
+        </p>
+        <p className={`${MONO} ${muted} leading-relaxed max-w-xl`}>{meta.services.join(' / ')}</p>
       </div>
     );
     return (
-      <div className="h-full p-3 flex gap-3">
-        {det.map(src => (
-          <div key={src} className="relative h-full flex-1 min-w-0 overflow-hidden bg-madde-black/5 dark:bg-white/5">
-            <img src={src} alt="" loading="lazy" decoding="async" style={IMG}
-              className="absolute inset-0 w-full h-full object-cover will-change-transform" />
-          </div>
-        ))}
+      <div ref={cueRef} className="h-full flex items-end" style={{ padding: L.pad }}>
+        <div className={`${MONO} ${muted} flex items-center gap-4`}>
+          <span>{en ? 'Scroll' : 'Kaydır'}</span>
+          <span className="relative block w-16 h-px overflow-hidden">
+            <span className={`absolute inset-0 ${line}`} />
+            {!reduce && (
+              <motion.span className="absolute inset-y-0 left-0 w-6 bg-current"
+                animate={{ x: [-24, 64] }} transition={{ duration: 1.6, repeat: Infinity, ease: EASE, repeatDelay: 0.4 }} />
+            )}
+          </span>
+        </div>
       </div>
     );
+  };
+
+  // a work's words: its number, name, maker and year, what it is, and how much there is of it
+  const words = (col: number): React.ReactNode => {
+    if (!L) return null;
+    const p = projects[col - 1], list = media[col - 1];
+    const films = list.filter(m => m.film).length, pics = list.length - films;
+    const scope = (en
+      ? [films && `${films} film${films > 1 ? 's' : ''}`, pics && `${pics} picture${pics > 1 ? 's' : ''}`]
+      : [films && `${films} film`, pics && `${pics} görsel`]).filter(Boolean).join(' · ');
+    const casePage = p.id in CASE_MEDIA;
+    return (
+      <div ref={el => { textRefs.current[col] = el; }} className="absolute top-0 left-0 h-full" style={{ width: L.textW }}>
+        <div className="h-full flex gap-6" style={{ ...FADE, padding: L.pad }}>
+          <div className="flex flex-col justify-between min-w-0 shrink-0 w-full md:w-[44%]">
+            <div>
+              <p className={`${MONO} mb-3 flex items-center gap-2 font-bold`}>
+                <span className="inline-block w-2 h-2 bg-current" />
+                {two(col)}<span className={`${muted} font-normal`}>/ {two(projects.length)}</span>
+              </p>
+              <h2 className="text-2xl md:text-[1.9rem] font-bold tracking-tight leading-[1.02]">{p.title}</h2>
+            </div>
+            <p className={`${MONO} ${muted} truncate`}>{p.year} · {p.client}<span className="md:hidden"> · {scope}</span></p>
+          </div>
+          <div className="hidden md:flex flex-col justify-between min-w-0 flex-1">
+            <p className="text-[13px] leading-relaxed text-madde-black/80 dark:text-white/75 line-clamp-3">{p.description[language]}</p>
+            <div className="space-y-1.5">
+              <p className={`${MONO} ${muted} truncate`}>{p.services.join(' / ')}</p>
+              <p className={`${MONO} flex items-center justify-between gap-4`}>
+                <span className="font-bold">{scope}</span>
+                {casePage && (
+                  <button data-nav onClick={e => { e.stopPropagation(); navigate(`/works/${p.id}`); }} className="hover:opacity-60 transition-opacity">
+                    {en ? 'Case study →' : 'Vaka çalışması →'}
+                  </button>
+                )}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // a work's films and pictures in the top or bottom band
+  const frames = (col: number, band: 0 | 2): React.ReactNode => {
+    if (!L) return null;
+    const p = projects[col - 1];
+    const row = L.works[col - 1].filter(q => q.band === band);
+    const h = (band === 0 ? L.a : L.c) - 2 * INSET;
+    if (!row.length) return band === 2 ? (
+      <div className="h-full flex items-end" style={{ ...FADE, padding: L.pad, width: L.textW }}>
+        <p className={`text-[13px] leading-relaxed ${muted} line-clamp-4`}>{p.challenge[language]}</p>
+      </div>
+    ) : null;
+    return row.map(({ m, i, x, w }) => (
+      <button key={m.src} type="button" onClick={e => { e.stopPropagation(); setView({ col, i }); }}
+        className="group/m absolute overflow-hidden bg-madde-black/5 dark:bg-white/5"
+        style={{ left: x, top: INSET, width: w, height: h }}
+        aria-label={`${p.title} — ${m.film ? 'film' : (en ? 'picture' : 'görsel')} ${i + 1}`}>
+        {m.film ? (
+          <video ref={v => { filmRefs.current[`${col}:${i}`] = v; }} src={m.src} poster={m.poster}
+            muted loop playsInline preload={reduce ? 'metadata' : 'none'} style={IMG}
+            className="absolute inset-0 w-full h-full object-cover" />
+        ) : (
+          <img src={m.src} alt="" loading="lazy" decoding="async" style={IMG} className="absolute inset-0 w-full h-full object-cover" />
+        )}
+        {m.film && (
+          <span className="absolute left-2 bottom-2 w-5 h-5 grid place-items-center bg-madde-black/70 text-white">
+            <svg viewBox="0 0 8 8" className="w-2 h-2" aria-hidden><path d="M1.5 0.8 7 4 1.5 7.2Z" fill="currentColor" /></svg>
+          </span>
+        )}
+        <span className={`${MONO} absolute right-2 bottom-2 px-2 py-1 bg-madde-black/70 text-white opacity-0 group-hover/m:opacity-100 transition-opacity`}>
+          {m.film ? (en ? 'Watch with sound' : 'Sesli izle') : (en ? 'View' : 'Büyüt')}
+        </span>
+      </button>
+    ));
   };
 
   const bandTops = L ? [0, L.a, L.a + L.b] : [];
@@ -330,7 +444,7 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
                   <div key={col} ref={el => { cellRefs.current[col * 3 + band] = el; }}
                     className="absolute top-0 h-full" style={{ left: L.lefts[col], width: w }}
                     onClick={col !== active ? () => goTo(col) : undefined}>
-                    {/* a work's own ground, there as it comes to rest */}
+                    {/* a work's own ground, there as it comes to the middle */}
                     {col > 0 && <div className="absolute inset-0 bg-madde-black dark:bg-white pointer-events-none" style={{ opacity: 'calc(0.045 * var(--f, 0))' }} />}
                     {col > 0 && (
                       <motion.div className={`absolute left-0 top-0 bottom-0 w-px origin-top ${line}`}
@@ -341,7 +455,7 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
                       initial={reduce || (col === 0 && band === 0) ? false : { clipPath: 'inset(0 100% 0 0)' }}
                       animate={{ clipPath: 'inset(0 0% 0 0)' }}
                       transition={{ duration: 0.9, delay: col === 0 ? landed + band * 0.08 : 0.75 + Math.min(col, 4) * 0.09 + band * 0.06, ease: EASE }}>
-                      {cell(col, band)}
+                      {col === 0 ? head(band) : band === 1 ? words(col) : frames(col, band as 0 | 2)}
                     </motion.div>
                   </div>
                 ))}
@@ -349,39 +463,80 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
             ))}
 
             {/* the way on: one panel across the three bands, the next part's name in the middle of the page */}
-            <div ref={endRef} className="absolute left-0 will-change-transform"
-              style={{ top: L.top, height: L.a + L.b + L.c }}>
-              <NextPanel left={L.lefts[last]} width={L.widths[last]} height={L.a + L.b + L.c} pad={L.pad}
+            <div ref={endRef} className="absolute left-0 will-change-transform" style={{ top: L.top, height: L.a + L.b + L.c }}>
+              <NextPanel left={L.lefts[last]} width={L.widths[last]} height={L.a + L.b + L.c}
                 word={next.label} no={(partNo + 1) % parts.length + 1} count={parts.length} en={en} line={line}
-                leaving={leaving} reduce={reduce} onGo={goOn} onAll={() => navigate('/works')} />
+                leaving={leaving} reduce={reduce} dark={darkMode} onGo={goOn} />
             </div>
 
-            {/* the foot: the part, where each work is, and how far along */}
-            <motion.div className={`absolute left-0 right-0 bottom-0 flex items-center gap-6 md:gap-10 ${mono}`}
+            {/* the foot: the part, each work at its length, and how far along */}
+            <motion.div className={`absolute left-0 right-0 bottom-0 flex items-center gap-6 md:gap-10 ${MONO}`}
               style={{ height: L.rail, paddingLeft: L.pad, paddingRight: L.pad }}
               initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 1.1 }}>
               <span className="shrink-0 font-bold">{word}</span>
               <div className="relative flex-1 h-3">
                 <div className={`absolute left-0 right-0 top-1/2 h-px ${line}`} />
                 <div ref={fillRef} className="absolute left-0 right-0 top-1/2 h-px bg-current origin-left" style={{ transform: 'scaleX(0)' }} />
-                {projects.map((pr, i) => {
-                  const at = L.lens.slice(0, i + 1).reduce((s, v) => s + v, 0) / L.total;
+                {projects.map((pr, k) => {
+                  const a0 = L.at[L.first[k + 1]] / L.total, a1 = L.at[L.lastOf[k + 1]] / L.total;
                   return (
-                    <button key={pr.id} onClick={() => goTo(i + 1)} aria-label={pr.title} style={{ left: `${at * 100}%` }}
-                      className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 p-1.5">
-                      <span className={`block w-1.5 h-1.5 transition-colors duration-300 ${active === i + 1 ? 'bg-current' : `border border-current ${darkMode ? 'bg-madde-black' : 'bg-madde-paper'}`}`} />
+                    <button key={pr.id} onClick={() => goTo(k + 1)} aria-label={pr.title}
+                      style={{ left: `${a0 * 100}%`, width: `max(8px, ${(a1 - a0) * 100}%)` }}
+                      className="group absolute top-1/2 -translate-y-1/2 h-4 flex items-center">
+                      <span className={`block w-full h-[3px] bg-current transition-opacity duration-300 ${active === k + 1 ? 'opacity-100' : 'opacity-25 group-hover:opacity-60'}`} />
                     </button>
                   );
                 })}
               </div>
               <span className="shrink-0 tabular-nums">
-                {active > 0 && active < last ? String(active).padStart(2, '0') : '—'}
-                <span className={muted}> / {String(projects.length).padStart(2, '0')}</span>
+                {active > 0 && active < last ? two(active) : '—'}
+                <span className={muted}> / {two(projects.length)}</span>
               </span>
             </motion.div>
           </>
         )}
       </div>
+
+      <AnimatePresence>
+        {view && (
+          <Viewer key="view" title={projects[view.col - 1].title} media={media[view.col - 1]} index={view.i} en={en}
+            onIndex={i => setView({ col: view.col, i })} onClose={() => setView(null)} />
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+// A big letter that starts a little, and splits into the colour slivers, as the pointer comes onto it: pushed
+// away from the side the pointer came in, it springs back.
+const KickLetter: React.FC<{ left: number; w: number; cap: number; ch: string; dark: boolean; off?: boolean; children: React.ReactNode }> = ({ left, w, cap, ch, dark, off, children }) => {
+  const [scope, animate] = useAnimate<HTMLDivElement>();
+  const lastKick = useRef(0);
+  const kick = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = scope.current;
+    if (off || !el || e.pointerType === 'touch') return;
+    const t = performance.now();
+    if (t - lastKick.current < 420) return;
+    lastKick.current = t;
+    const r = el.getBoundingClientRect();
+    const dir = e.clientX < r.left + r.width / 2 ? 1 : -1;
+    const s = cap * 0.035;
+    const main = el.querySelector('[data-k=m]');
+    if (main) animate(main, { x: [0, dir * s, -dir * s * 0.3, 0], scaleX: [1, 1.04, 0.995, 1] }, { duration: 0.6, times: [0, 0.3, 0.7, 1], ease: 'easeOut' });
+    el.querySelectorAll('[data-k=c]').forEach((c, k) =>
+      animate(c, { x: [0, dir * s * (1.4 + k * 0.6), 0], opacity: [0, 0.9, 0] }, { duration: 0.55, delay: k * 0.03, ease: 'easeOut' }));
+  };
+  const d = glyphPath(ch);
+  return (
+    <div ref={scope} className="absolute top-0" style={{ left }} onPointerEnter={kick}>
+      {(dark ? [RGB[0], RGB[1], RGB[2]] : [RGB[2], RGB[0], RGB[1]]).map(col => (   // the strongest colour farthest out
+        <div key={col} data-k="c" className="absolute top-0 left-0 pointer-events-none" style={{ opacity: 0, mixBlendMode: dark ? 'screen' : 'multiply' }}>
+          <svg viewBox={`0 -0.03 ${w} 1.06`} width={w * cap} height={cap * 1.06} className="block overflow-visible" aria-hidden>
+            <path d={d} fill={col} fillRule="evenodd" />
+          </svg>
+        </div>
+      ))}
+      <div data-k="m" className="relative" style={{ transformOrigin: '50% 100%' }}>{children}</div>
     </div>
   );
 };
@@ -406,7 +561,7 @@ const TitleWord: React.FC<{ word: string; cap: number; pad: number; reduce: bool
             </svg>
           );
           return (
-            <div key={i} className="absolute top-0" style={{ left: at * cap }}>
+            <KickLetter key={i} left={at * cap} w={w} cap={cap} ch={ch} dark={dark} off={reduce}>
               {!reduce && RGB.map((col, k) => (
                 <motion.div key={col} className="absolute top-0 left-0" style={{ originX: 1, mixBlendMode: dark ? 'screen' : 'multiply' }}
                   initial={{ x: from, scaleX: 3.6, opacity: 0.9 }}
@@ -421,7 +576,7 @@ const TitleWord: React.FC<{ word: string; cap: number; pad: number; reduce: bool
                 transition={{ duration: 0.95, delay, times, ease: 'easeOut' }}>
                 {svg('currentColor')}
               </motion.div>
-            </div>
+            </KickLetter>
           );
         })}
       </div>
@@ -432,9 +587,9 @@ const TitleWord: React.FC<{ word: string; cap: number; pad: number; reduce: bool
 // The end of a part: the next part's name in outline, filling in under the pointer, with a word at the pointer
 // saying where it leads. Choosing it sends the letters out to the right, the farthest first.
 const NextPanel: React.FC<{
-  left: number; width: number; height: number; pad: number; word: string; no: number; count: number; en: boolean; line: string;
-  leaving: boolean; reduce: boolean; onGo: () => void; onAll: () => void;
-}> = ({ left, width, height, pad, word, no, count, en, line, leaving, reduce, onGo, onAll }) => {
+  left: number; width: number; height: number; word: string; no: number; count: number; en: boolean; line: string;
+  leaving: boolean; reduce: boolean; dark: boolean; onGo: () => void;
+}> = ({ left, width, height, word, no, count, en, line, leaving, reduce, dark, onGo }) => {
   const [over, setOver] = useState(false);
   const mx = useMotionValue(0), my = useMotionValue(0);
   const sx = useSpring(mx, { stiffness: 500, damping: 40, mass: 0.4 });
@@ -443,7 +598,6 @@ const NextPanel: React.FC<{
   const ww = wordWidth(word);
   const cap = Math.min(height * 0.34, (width * 0.78) / ww);
   const n = placed.length;
-  const mono = 'font-mono text-[10px] md:text-[11px] uppercase tracking-widest';
   return (
     <div className="absolute top-0 h-full bg-madde-paper dark:bg-madde-black" style={{ left, width }}>
       <div className={`absolute left-0 top-0 bottom-0 w-px ${line}`} />
@@ -452,35 +606,92 @@ const NextPanel: React.FC<{
         onClick={onGo} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onGo(); } }}
         onMouseEnter={() => setOver(true)} onMouseLeave={() => setOver(false)}
         onMouseMove={e => { const r = e.currentTarget.getBoundingClientRect(); mx.set(e.clientX - r.left); my.set(e.clientY - r.top); }}>
-        <p className={`${mono} text-madde-gray dark:text-zinc-500 mb-8 md:mb-10`}>
-          {String(no).padStart(2, '0')} / {String(count).padStart(2, '0')} — {en ? 'Next part' : 'Sonraki bölüm'}
+        <p className={`${MONO} text-madde-gray dark:text-zinc-500 mb-8 md:mb-10`}>
+          {two(no)} / {two(count)} — {en ? 'Next part' : 'Sonraki bölüm'}
         </p>
         <div className="relative" style={{ width: ww * cap, height: cap * 1.06 }}>
           {placed.map(({ ch, at, w }, i) => (
-            <motion.div key={i} className="absolute top-0" style={{ left: at * cap, originX: 0 }}
-              animate={leaving ? { x: width - at * cap + 120, scaleX: 3.2 } : { x: 0, scaleX: 1 }}
-              transition={leaving ? { duration: 0.55, delay: (n - 1 - i) * 0.045, ease: [0.55, 0, 0.9, 0.4] } : { duration: 0 }}>
-              <svg viewBox={`0 -0.03 ${w} 1.06`} width={w * cap} height={cap * 1.06} className="block overflow-visible" aria-hidden>
-                <path d={glyphPath(ch)} fillRule="evenodd" stroke="currentColor" strokeWidth={1.2} vectorEffect="non-scaling-stroke"
-                  className={`transition-[fill] duration-500 ${leaving ? 'fill-current' : 'fill-transparent group-hover:fill-current'}`} />
-              </svg>
-            </motion.div>
+            <KickLetter key={i} left={at * cap} w={w} cap={cap} ch={ch} dark={dark} off={reduce || leaving}>
+              <motion.div style={{ originX: 0 }}
+                animate={leaving ? { x: width - at * cap + 120, scaleX: 3.2 } : { x: 0, scaleX: 1 }}
+                transition={leaving ? { duration: 0.55, delay: (n - 1 - i) * 0.045, ease: [0.55, 0, 0.9, 0.4] } : { duration: 0 }}>
+                <svg viewBox={`0 -0.03 ${w} 1.06`} width={w * cap} height={cap * 1.06} className="block overflow-visible" aria-hidden>
+                  <path d={glyphPath(ch)} fillRule="evenodd" stroke="currentColor" strokeWidth={1.2} vectorEffect="non-scaling-stroke"
+                    className={`transition-[fill] duration-500 ${leaving ? 'fill-current' : 'fill-transparent group-hover:fill-current'}`} />
+                </svg>
+              </motion.div>
+            </KickLetter>
           ))}
         </div>
-        <button onClick={e => { e.stopPropagation(); onAll(); }} data-nav
-          className={`${mono} mt-10 md:mt-12 hover:opacity-60 transition-opacity`}>
-          {en ? '← All parts' : '← Tüm bölümler'}
-        </button>
         {/* the word at the pointer */}
         {!reduce && (
-          <motion.div className={`${mono} absolute top-0 left-0 pointer-events-none whitespace-nowrap font-bold`}
+          <motion.div className={`${MONO} absolute top-0 left-0 pointer-events-none whitespace-nowrap font-bold`}
             style={{ x: sx, y: sy }} animate={{ opacity: over && !leaving ? 1 : 0 }} transition={{ duration: 0.2 }}>
-            <span className="block translate-x-5 translate-y-5 px-3 py-2 bg-madde-black text-madde-paper dark:bg-madde-white dark:text-madde-black">
+            <span className="block translate-x-5 translate-y-5 px-3 py-2 border bg-madde-paper text-madde-black border-madde-black dark:bg-madde-black dark:text-white dark:border-white">
               {en ? `Enter ${word} →` : `${word} bölümüne geç →`}
             </span>
           </motion.div>
         )}
       </div>
     </div>
+  );
+};
+
+// A work's film or picture on its own, over the whole page: films with sound and their controls. The arrows and
+// the arrow keys go through the work's other films and pictures; Esc, the close button or the dark around closes it.
+const Viewer: React.FC<{ title: string; media: Media[]; index: number; en: boolean; onIndex: (i: number) => void; onClose: () => void }> = ({ title, media, index, en, onIndex, onClose }) => {
+  const m = media[index], n = media.length;
+  const step = (d: number) => onIndex((index + d + n) % n);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const html = document.documentElement, was = html.style.overflow;
+    html.style.overflow = 'hidden';
+    closeRef.current?.focus({ preventScroll: true });
+    return () => { html.style.overflow = was; };
+  }, []);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      else if (e.key === 'ArrowRight' && n > 1) step(1);
+      else if (e.key === 'ArrowLeft' && n > 1) step(-1);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
+  const size: React.CSSProperties = { aspectRatio: String(m.ar), width: `min(100%, calc((100svh - 8rem) * ${m.ar}))` };
+  const arrow = (d: number) => (
+    <button onClick={() => step(d)} aria-label={d < 0 ? (en ? 'Previous' : 'Önceki') : (en ? 'Next' : 'Sonraki')} className="p-2 hover:opacity-60 transition-opacity">
+      <svg viewBox="0 0 16 10" className={`w-4 h-2.5 ${d < 0 ? 'rotate-180' : ''}`} aria-hidden><path d="M0 5h14M10 1l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+    </button>
+  );
+  return createPortal(
+    <motion.div className="fixed inset-0 z-[9000] bg-[#0e0e0e] text-white flex flex-col" role="dialog" aria-modal aria-label={title}
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+      <div className={`${MONO} shrink-0 h-16 px-5 md:px-8 flex items-center justify-between gap-6`}>
+        <span className="truncate"><span className="font-bold">{title}</span><span className="text-white/50"> — {m.film ? 'Film' : (en ? 'Picture' : 'Görsel')}</span></span>
+        <div className="flex items-center gap-2 md:gap-4 shrink-0">
+          {n > 1 && arrow(-1)}
+          <span className="tabular-nums">{two(index + 1)}<span className="text-white/50"> / {two(n)}</span></span>
+          {n > 1 && arrow(1)}
+          <button ref={closeRef} onClick={onClose} className="ml-2 md:ml-6 flex items-center gap-2 hover:opacity-60 transition-opacity outline-none">
+            {en ? 'Close' : 'Kapat'}
+            <svg viewBox="0 0 10 10" className="w-2.5 h-2.5" aria-hidden><path d="M1 1l8 8M9 1 1 9" stroke="currentColor" strokeWidth="1.5" /></svg>
+          </button>
+        </div>
+      </div>
+      <div className="flex-1 min-h-0 flex items-center justify-center px-5 md:px-16 pb-10" onClick={onClose}>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div key={m.src} className="max-w-full" style={size} onClick={e => e.stopPropagation()}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+            {m.film
+              ? <video src={m.src} poster={m.poster} controls autoPlay loop playsInline className="block w-full h-full bg-black" />
+              : <img src={m.src} alt="" className="block w-full h-full object-contain" />}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </motion.div>,
+    document.body,
   );
 };
