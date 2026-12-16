@@ -85,7 +85,10 @@ export const CustomCursor: React.FC = () => {
 
     const rotate = useMotionValue(0);
     const busy = useRef(false), turning = useRef(false);
-    busy.current = !ready || pageLoading;
+    // the turn starts the moment a link is pressed, not when the next page appears; a press that leads nowhere
+    // (a button on the same page) gives just the one quarter turn
+    const [pressed, setPressed] = useState(false);
+    busy.current = !ready || pageLoading || pressed;
     useEffect(() => {
         if (isTouchDevice || !busy.current || turning.current) return;
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -103,18 +106,20 @@ export const CustomCursor: React.FC = () => {
             rotate.set(0);
             turning.current = false;
         })();
-    }, [ready, pageLoading, rotate, isTouchDevice]);
+    }, [ready, pageLoading, pressed, rotate, isTouchDevice]);
 
     const [isClicked, setIsClicked] = useState(false);
     useEffect(() => {
         if (isTouchDevice) return;
-        const mouseDown = () => setIsClicked(true);
-        const mouseUp = () => setIsClicked(false);
+        let release = 0;
+        const mouseDown = () => { setIsClicked(true); if (onLinkRef.current) { clearTimeout(release); setPressed(true); } };
+        const mouseUp = () => { setIsClicked(false); release = window.setTimeout(() => setPressed(false), 300); };
         window.addEventListener('mousedown', mouseDown);
         window.addEventListener('mouseup', mouseUp);
         return () => {
             window.removeEventListener('mousedown', mouseDown);
             window.removeEventListener('mouseup', mouseUp);
+            clearTimeout(release);
         };
     }, [isTouchDevice]);
 
