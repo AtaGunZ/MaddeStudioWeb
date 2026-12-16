@@ -54,7 +54,8 @@ export const BackgroundRings: React.FC = () => {
   let seed = 11;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const home = pathname === '/' || pathname === '';
-  const first = home ? 1 : 0;   // the home hero has its own pair of rings in the first screen
+  // the home hero has its own pair of rings in the first screen; the Works entry draws its own rings round the sun
+  const first = home || pathname.replace(/\/+$/, '') === '/works' ? 1 : 0;
   const shapes = Array.from({ length: Math.max(0, Math.ceil(height / STEP) - first) }, (_, i) => {
     const kind = KINDS[(i * 3 + Math.floor(rnd() * 2)) % KINDS.length];
     const left = i % 2 === 0;
