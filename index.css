@@ -2,6 +2,31 @@
 @tailwind components;
 @tailwind utilities;
 
+/* The site's type: Helvetica Neue LT Pro in three cuts (45 Light, 55 Roman, 75 Bold). Lighter weights fall to
+   Light, 500 to Roman, 600 and heavier to Bold. The fourth cut, 97 Black Condensed, is drawn as shapes
+   (worksGlyphs.ts) for the names of the parts of the work. */
+@font-face {
+  font-family: 'Helvetica Neue LT Pro';
+  src: url('/fonts/HelveticaNeueLTPro-Lt.woff2') format('woff2');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Helvetica Neue LT Pro';
+  src: url('/fonts/HelveticaNeueLTPro-Roman.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Helvetica Neue LT Pro';
+  src: url('/fonts/HelveticaNeueLTPro-Bd.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Base body styles - background handled by DigitalMeshBackground component */
 body {
   background-color: #FAFAFA;

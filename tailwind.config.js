@@ -7,8 +7,10 @@ export default {
   darkMode: 'class',
   theme: {
     extend: {
+      // one face for everything: the small uppercase labels (font-mono) are set in it too, not in a code face
       fontFamily: {
-        sans: ['Inter', 'sans-serif'],
+        sans: ['"Helvetica Neue LT Pro"', '"Helvetica Neue"', 'Helvetica', 'Arial', 'sans-serif'],
+        mono: ['"Helvetica Neue LT Pro"', '"Helvetica Neue"', 'Helvetica', 'Arial', 'sans-serif'],
       },
       colors: {
         madde: {

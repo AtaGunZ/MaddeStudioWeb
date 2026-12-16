@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Language } from '../types';
 
 // Section 08 of the Wizepod page: the e-commerce hero in five frames.
@@ -162,7 +162,17 @@ const Cap: React.FC<{ a: string; b: string }> = ({ a, b }) => (
   </figcaption>
 );
 
+// The layouts here are Wizepod's own advertising, set in the client's type (Inter, Fraunces), not the site's:
+// those faces are fetched only when this study is on the page.
+const CLIENT_FONTS = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..500,0..100;1,9..144,300..500,0..100&display=swap';
+
 export const WizepodLayoutStudy: React.FC<{ language: Language }> = ({ language }) => {
+  useEffect(() => {
+    if (document.getElementById('wz-client-fonts')) return;
+    const l = document.createElement('link');
+    l.id = 'wz-client-fonts'; l.rel = 'stylesheet'; l.href = CLIENT_FONTS;
+    document.head.appendChild(l);
+  }, []);
   const c = COPY[language];
   const [guides, setGuides] = useState(false);
   const H = (pre: string, em: string, post: string) => <>{pre}<em>{em}</em>{post}</>;
