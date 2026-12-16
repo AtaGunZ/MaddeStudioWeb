@@ -128,7 +128,7 @@ const yearsOf = (list: Project[]) => {
 
 interface Placed { m: Media; i: number; band: 0 | 2; x: number; w: number }
 interface Layout {
-  vw: number; top: number; rail: number; a: number; b: number; c: number; pad: number; cap: number; textW: number;
+  vw: number; top: number; rail: number; a: number; b: number; c: number; pad: number; cap: number; textW: number; tws: number[];
   widths: number[]; lefts: number[]; works: Placed[][];
   stops: { x: number; col: number }[]; vel: number[]; lens: number[]; at: number[]; total: number; first: number[]; lastOf: number[];
 }
@@ -200,7 +200,11 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
           const p = { m, i, band: 2 as const, x: INSET + lc, w: hC * m.ar }; lc += p.w + GAP; return p;
         });
       });
-      const workW = works.map(list => Math.ceil(Math.max(textW, ...list.map(p => p.x + p.w + INSET))));   // whole pixels, see draw
+      // a long work's words take more of the page, with its challenge and solution beside what it is
+      const wideW = Math.round(Math.min(vw * 0.86, 1640));
+      const rows = works.map(list => Math.max(0, ...list.map(p => p.x + p.w + INSET)));
+      const tws = [0, ...rows.map((r, k) => (!narrow && r >= wideW && (projects[k].challenge || projects[k].solution) ? wideW : textW))];
+      const workW = rows.map((r, k) => Math.ceil(Math.max(tws[k + 1], r)));   // whole pixels, see draw
       const widths = [titleW, ...workW, vw];   // the way on fills the page
       const lefts: number[] = []; let x = 0;
       for (const w of widths) { lefts.push(x); x += w; }
@@ -225,12 +229,12 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
       const at = [0]; lens.forEach(l => at.push(at[at.length - 1] + l));
       const first: number[] = [], lastOf: number[] = [];
       stops.forEach((s, i) => { if (first[s.col] === undefined) first[s.col] = i; lastOf[s.col] = i; });
-      setL({ vw, top, rail, a, b, c, pad, cap, textW, widths, lefts, works, stops, vel, lens, at, total: at[at.length - 1], first, lastOf });
+      setL({ vw, top, rail, a, b, c, pad, cap, textW, tws, widths, lefts, works, stops, vel, lens, at, total: at[at.length - 1], first, lastOf });
     };
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [word, media, last]);
+  }, [word, media, projects, last]);
 
   // scrolling moves the bands: they follow the scroll with a little give
   useEffect(() => {
@@ -271,7 +275,7 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
           for (let band = 0; band < 3; band++) cellRefs.current[col * 3 + band]?.style.setProperty('--f', f.toFixed(3));
         }
         // the work's words stay at the left of the page while the rest of it passes
-        const off = Math.min(Math.max(-s, 0), w - L.textW);
+        const off = Math.min(Math.max(-s, 0), w - L.tws[col]);
         if (offs[col] !== off) { offs[col] = off; const t = textRefs.current[col]; if (t) t.style.transform = `translate3d(${off}px,0,0)`; }
       }
       const col = u < 0.5 ? stops[j].col : stops[j + 1].col;
@@ -391,15 +395,20 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
       ? [films && `${films} film${films > 1 ? 's' : ''}`, pics && `${pics} picture${pics > 1 ? 's' : ''}`]
       : [films && `${films} film`, pics && `${pics} görsel`]).filter(Boolean).join(' · ');
     const casePage = p.id in CASE_MEDIA;
+    // a long work also says what was asked and what was made, as far as the band has room
+    const tw = L.tws[col], wide = tw > L.textW;
+    const told = ([[en ? 'The challenge' : 'Zorluk', p.challenge?.[language]], [en ? 'The solution' : 'Çözüm', p.solution?.[language]]] as const)
+      .filter(([, t]) => t) as [string, string][];
+    const lines = Math.max(2, Math.floor((L.b - 2 * L.pad - 26) / 19.4));
     const caseLink = (
       <button data-nav onClick={e => { e.stopPropagation(); navigate(`/works/${p.id}`); }} className="shrink-0 hover:opacity-60 transition-opacity">
         {en ? 'Case study →' : 'Vaka çalışması →'}
       </button>
     );
     return (
-      <div ref={el => { textRefs.current[col] = el; }} className="absolute top-0 left-0 h-full will-change-transform" style={{ width: L.textW }}>
-        <div className="h-full flex gap-6" style={{ ...FADE, padding: L.pad }}>
-          <div className="flex flex-col justify-between min-w-0 shrink-0 w-full md:w-[44%]">
+      <div ref={el => { textRefs.current[col] = el; }} className="absolute top-0 left-0 h-full will-change-transform" style={{ width: tw }}>
+        <div className={`h-full flex ${wide ? 'gap-10' : 'gap-6'}`} style={{ ...FADE, padding: L.pad }}>
+          <div className={`flex flex-col justify-between min-w-0 shrink-0 w-full ${wide ? '' : 'md:w-[44%]'}`} style={wide ? { width: Math.max(220, tw * 0.19) } : undefined}>
             <div>
               <p className={`${MONO} mb-3 flex items-center gap-2 font-bold`}>
                 <span className="inline-block w-2 h-2 bg-current" />
@@ -425,6 +434,13 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
               </p>
             </div>
           </div>
+          {wide && told.map(([label, text]) => (
+            <div key={label} className="hidden md:block min-w-0 flex-1">
+              <p className={`${MONO} ${muted} mb-3`}>{label}</p>
+              <p className="text-[12.5px] leading-[1.55] text-madde-black/70 dark:text-white/60 overflow-hidden"
+                style={{ display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: lines }}>{text}</p>
+            </div>
+          ))}
         </div>
       </div>
     );
@@ -436,7 +452,7 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
     const p = projects[col - 1];
     const row = L.works[col - 1].filter(q => q.band === band);
     const h = (band === 0 ? L.a : L.c) - 2 * INSET;
-    if (!row.length) return band === 2 ? (
+    if (!row.length) return band === 2 && L.tws[col] === L.textW ? (
       <div className="h-full flex items-end" style={{ ...FADE, padding: L.pad, width: L.textW }}>
         <p className={`text-[13px] leading-relaxed ${muted} line-clamp-4`}>{p.challenge[language]}</p>
       </div>
