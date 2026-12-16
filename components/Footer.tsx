@@ -20,6 +20,7 @@ export const Footer: React.FC = () => {
           {/* Logo */}
           <div className="flex flex-col gap-4">
             <button
+              data-nav
               onClick={() => navigate('/')}
               className="w-20 h-20 hover:opacity-100 transition-opacity"
             >

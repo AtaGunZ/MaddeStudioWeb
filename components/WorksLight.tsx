@@ -403,7 +403,12 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
       cor.forEach((c, i) => { if (Math.abs(a - c.a) < c.cap / 2 + margin[i].v(now()) + 1 && r < reach(c.a) + 40) best = i; });
       return best;
     };
-    const setHover = (i: number) => { live.current.hover = i; cv.style.cursor = i >= 0 ? 'pointer' : ''; if (reduce) draw(); };
+    const setHover = (i: number) => {
+      live.current.hover = i;
+      cv.style.cursor = i >= 0 ? 'pointer' : '';
+      if (i >= 0) cv.dataset.nav = ''; else delete cv.dataset.nav;   // a word leads to its part's page (for the cursor)
+      if (reduce) draw();
+    };
     const select = (ci: number) => {
       if (ci < 0 || exitAt >= 0 || done) return;
       if (reduce) { done = true; const id = live.current.parts[cor[ci].part]?.id; if (id) live.current.onSelect(id); return; }

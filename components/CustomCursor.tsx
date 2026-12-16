@@ -27,6 +27,23 @@ const isClickable = (el: Element | null) => {
     return !!hit && !hit.matches(NOT_CLICKABLE);
 };
 
+// what leads to another page of the site: an internal link, a row or card marked data-nav, role="link", or a
+// canvas that marks itself while a way out is under the pointer (the Works light). Only these start the turning
+// when pressed; other buttons (theme, language, a picture opening) keep the logo.
+const leadsAway = (el: Element | null) => {
+    if (!el) return false;
+    if ((el as HTMLElement).dataset?.nav !== undefined) return true;
+    const hit = el.closest(CLICKABLE);
+    if (!hit || hit.matches(NOT_CLICKABLE)) return false;
+    if (hit.matches('[data-nav], [role="link"]')) return true;
+    if (hit instanceof HTMLAnchorElement) {
+        const href = hit.getAttribute('href') ?? '';
+        return hit.target !== '_blank' && !hit.hasAttribute('download') && hit.origin === location.origin &&
+            !href.startsWith('#') && hit.pathname !== location.pathname;
+    }
+    return false;
+};
+
 const QUARTER = { duration: 0.9, ease: [0.65, 0, 0.35, 1] as const };   // one quarter turn
 const REST = 200;                                                           // ms between turns
 const SNAP = { duration: 0.18, ease: 'easeOut' as const };                  // size and ball
@@ -64,18 +81,35 @@ export const CustomCursor: React.FC = () => {
         };
     }, [isTouchDevice, x, y]);
 
-    // loading: the opening loader on a first visit; a press on something clickable (the turn starts right then,
-    // and a press that leads nowhere lets go 0.3 s after the button comes up); and after moving to another page,
-    // until it has faded in and the pictures in view have arrived (at most 4 s)
+    // loading: the opening loader on a first visit; a press on something that leads to another page, from the
+    // moment it is pressed until that page is there (it holds through a way out that takes its time, like a Works
+    // word flying off, at most 3 s; a press let go without a click lets go at once); and after moving to another
+    // page, until it has faded in and the pictures in view have arrived (at most 4 s)
     const [pressed, setPressed] = useState(false);
     useEffect(() => {
         if (isTouchDevice) return;
-        let release = 0;
-        const press = () => { setDown(true); if (onLinkRef.current) { clearTimeout(release); setPressed(true); } };
-        const lift = () => { setDown(false); clearTimeout(release); release = window.setTimeout(() => setPressed(false), 300); };
+        let holding = false, clicked = false, timer = 0;
+        const letGo = () => { holding = false; clearTimeout(timer); setPressed(false); };
+        const press = (e: MouseEvent) => {
+            setDown(true);
+            if (e.button !== 0 || !leadsAway(e.target as Element)) return;
+            clearTimeout(timer); holding = true; clicked = false; setPressed(true);
+        };
+        const click = () => { if (holding) clicked = true; };
+        const lift = () => {
+            setDown(false);
+            if (!holding) return;
+            clearTimeout(timer);
+            // the click comes right after the button is up: without one nothing will open
+            timer = window.setTimeout(() => { if (!clicked) letGo(); else timer = window.setTimeout(letGo, 3000); }, 60);
+        };
         window.addEventListener('mousedown', press);
+        window.addEventListener('click', click);
         window.addEventListener('mouseup', lift);
-        return () => { window.removeEventListener('mousedown', press); window.removeEventListener('mouseup', lift); clearTimeout(release); };
+        return () => {
+            window.removeEventListener('mousedown', press); window.removeEventListener('click', click); window.removeEventListener('mouseup', lift);
+            clearTimeout(timer);
+        };
     }, [isTouchDevice]);
 
     const [pageLoading, setPageLoading] = useState(false);
@@ -83,6 +117,7 @@ export const CustomCursor: React.FC = () => {
     useEffect(() => {
         if (firstPath.current) { firstPath.current = false; return; }
         setPageLoading(true);
+        setPressed(false);                            // the press has done its work: the page load takes over, without a gap
         const t0 = performance.now();
         let id = 0;
         const check = () => {

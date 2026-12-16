@@ -26,6 +26,7 @@ export const Fragments: React.FC<FragmentsProps> = ({ language }) => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.1 }}
             className="group cursor-pointer"
+            data-nav
             onClick={() => navigate(`/fragments/${item.id}`)}
           >
             <div className="w-full aspect-square overflow-hidden bg-gray-200 dark:bg-gray-800 mb-6">

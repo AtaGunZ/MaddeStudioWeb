@@ -56,6 +56,7 @@ export const Navbar: React.FC = () => {
 
             {/* Logo */}
             <button
+              data-nav
               onClick={() => { navigate('/'); setIsMobileMenuOpen(false); }}
               className="relative h-8 md:h-10 transition-all duration-300 hover:opacity-70 z-50"
             >
@@ -81,6 +82,7 @@ export const Navbar: React.FC = () => {
               {NAV_ITEMS.map((item) => (
                 <button
                   key={item.path}
+                  data-nav
                   onClick={() => navigate(item.path)}
                   className={`font-medium tracking-wide transition-all duration-300 origin-bottom ${isActive(item.path)
                       ? 'text-base text-madde-black dark:text-madde-white scale-110'
@@ -121,6 +123,7 @@ export const Navbar: React.FC = () => {
 
               {/* Contact Button */}
               <button
+                data-nav
                 onClick={() => navigate('/contact')}
                 className="px-6 py-2 rounded-full border-2 border-madde-black dark:border-madde-white text-madde-black dark:text-madde-white text-sm font-medium tracking-wide hover:bg-madde-black hover:text-madde-white dark:hover:bg-madde-white dark:hover:text-madde-black transition-all duration-300 uppercase"
               >
@@ -157,11 +160,11 @@ export const Navbar: React.FC = () => {
             <div className="flex flex-col items-center justify-center min-h-screen gap-8 p-8">
               <nav className="flex flex-col items-center gap-8 text-2xl font-light">
                 {NAV_ITEMS.map((item) => (
-                  <button key={item.path} onClick={() => navigate(item.path)} className="text-madde-black dark:text-madde-white hover:opacity-70 transition-opacity">
+                  <button key={item.path} data-nav onClick={() => navigate(item.path)} className="text-madde-black dark:text-madde-white hover:opacity-70 transition-opacity">
                     {TEXTS.navigation[item.labelKey][language]}
                   </button>
                 ))}
-                <button onClick={() => navigate('/contact')} className="text-madde-black dark:text-madde-white hover:opacity-70 transition-opacity">
+                <button data-nav onClick={() => navigate('/contact')} className="text-madde-black dark:text-madde-white hover:opacity-70 transition-opacity">
                   {TEXTS.navigation.contact[language]}
                 </button>
               </nav>

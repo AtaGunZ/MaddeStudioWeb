@@ -18,6 +18,7 @@ const WorkRow: React.FC<{ project: Project; language: Language; onOpen: () => vo
   return (
     <div
       className="group relative border-b border-gray-200 dark:border-gray-800 last:border-b-0 cursor-pointer"
+      data-nav
       onClick={onOpen}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
@@ -66,7 +67,7 @@ export const Works: React.FC<WorksProps> = ({ language }) => {
       </div>
 
       <div className="flex justify-end px-6 md:px-12 mt-8">
-        <button onClick={() => navigate('/works')} className="group flex items-center gap-4">
+        <button data-nav onClick={() => navigate('/works')} className="group flex items-center gap-4">
           <span className="text-lg font-medium group-hover:text-madde-gray transition-colors uppercase tracking-widest text-sm">
             {language === Language.EN ? 'More' : 'Daha Fazlası'}
           </span>

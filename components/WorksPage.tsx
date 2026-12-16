@@ -59,7 +59,7 @@ export const WorksPage: React.FC<WorksPageProps> = ({ language, part: partId }) 
     >
       <div className="flex items-baseline justify-between mb-10 md:mb-14">
         <h1 className="text-4xl md:text-6xl font-bold tracking-tighter leading-none">{part.label.charAt(0) + part.label.slice(1).toLowerCase()}</h1>
-        <button onClick={() => navigate('/works')} className="font-mono text-xs uppercase tracking-widest text-madde-gray hover:text-madde-black dark:hover:text-madde-white transition-colors">
+        <button data-nav onClick={() => navigate('/works')} className="font-mono text-xs uppercase tracking-widest text-madde-gray hover:text-madde-black dark:hover:text-madde-white transition-colors">
           {language === Language.EN ? '← All parts' : '← Tüm bölümler'}
         </button>
       </div>
@@ -71,6 +71,7 @@ export const WorksPage: React.FC<WorksPageProps> = ({ language, part: partId }) 
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.1 }}
             className="group cursor-pointer"
+            data-nav
             onClick={() => navigate(`/works/${project.id}`)}
             onMouseEnter={() => setHovered(project.id)}
             onMouseLeave={() => setHovered(h => (h === project.id ? null : h))}
