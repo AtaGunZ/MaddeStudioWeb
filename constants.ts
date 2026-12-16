@@ -518,7 +518,19 @@ export const PROJECTS: Project[] = [
       { type: 'video', src: '/works/Madde_Motion/karadelik.mp4', poster: '/works/_still/Madde_Motion/karadelik.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true },
       { type: 'video', src: '/works/Madde_Motion/dalgali.mp4', poster: '/works/_still/Madde_Motion/dalgali.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true },
       { type: 'video', src: '/works/Madde_Motion/goz.mp4', poster: '/works/_still/Madde_Motion/goz.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true },
-      { type: 'video', src: '/works/Madde_Motion/barkod.mp4', poster: '/works/_still/Madde_Motion/barkod.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true }
+      { type: 'video', src: '/works/Madde_Motion/barkod.mp4', poster: '/works/_still/Madde_Motion/barkod.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true },
+      { type: 'image', src: '/works/Madde_Motion/posts/isin_kagit.webp', colSpan: 1 },
+      { type: 'image', src: '/works/Madde_Motion/posts/isin_rgb.webp', colSpan: 1 },
+      { type: 'image', src: '/works/Madde_Motion/posts/isin_sari.webp', colSpan: 1 },
+      { type: 'image', src: '/works/Madde_Motion/posts/insa_kapak.webp', colSpan: 1 },
+      { type: 'image', src: '/works/Madde_Motion/posts/insa_ayrilma.webp', colSpan: 1 },
+      { type: 'image', src: '/works/Madde_Motion/posts/insa_kelimeler.webp', colSpan: 1 },
+      { type: 'image', src: '/works/Madde_Motion/posts/insa_kapanis.webp', colSpan: 1 },
+      { type: 'image', src: '/works/Madde_Motion/posts/kare_sari.webp', colSpan: 1 },
+      { type: 'image', src: '/works/Madde_Motion/posts/kare_siyah_beyaz.webp', colSpan: 1 },
+      { type: 'image', src: '/works/Madde_Motion/posts/dama_renk.webp', colSpan: 1 },
+      { type: 'image', src: '/works/Madde_Motion/posts/yazi_karadelik.webp', colSpan: 1 },
+      { type: 'image', src: '/works/Madde_Motion/posts/barkod_afis.webp', colSpan: 1 }
     ]
   },
   {

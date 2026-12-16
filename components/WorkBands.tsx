@@ -101,6 +101,8 @@ const placeWord = (w: string) => { let x = 0; return [...w].map(ch => { const at
 interface Media { src: string; film: boolean; moves: boolean; still?: string; ar: number }
 // works the bands show only every other picture or film of (their own page still shows them all)
 const THIN = new Set(['octopus-bridge']);
+// works whose films all run in the top row and whose pictures (the posts made from them) run below
+const SPLIT = new Set(['madde-motion']);
 const isFilm = (s: string) => /\.(mp4|webm|mov)(\?|$)/i.test(s);
 const mediaOf = (p: Project): Media[] => {
   const out: Media[] = [], seen = new Set<string>();
@@ -202,11 +204,12 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
       // a work's films and pictures in two rows: the first one and the films above (unless the top row has run well
       // ahead), the very wide ones below, every other one in whichever row is shorter so far, so the two rows keep pace
       // with the order they are written in
-      const works = media.map(list => {
+      const split = projects.map(p => SPLIT.has(p.id));
+      const works = media.map((list, k) => {
         let la = 0, lc = 0;
         return list.map((m, i): Placed => {
           const wa = hA * m.ar;
-          const above = i === 0 || (m.ar <= 2.4 && (m.film ? la - lc <= wa + hA * 1.2 : la <= lc));
+          const above = split[k] ? m.film : i === 0 || (m.ar <= 2.4 && (m.film ? la - lc <= wa + hA * 1.2 : la <= lc));
           if (above) { const p = { m, i, band: 0 as const, x: INSET + la, w: wa }; la += wa + GAP; return p; }
           const p = { m, i, band: 2 as const, x: INSET + lc, w: hC * m.ar }; lc += p.w + GAP; return p;
         });
