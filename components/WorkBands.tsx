@@ -99,6 +99,8 @@ const placeWord = (w: string) => { let x = 0; return [...w].map(ch => { const at
 // everything a work has to show, in the order it is written: its first film or picture, its other films, then its pages
 // still: a light picture of a film or a moving picture, shown until its work is the one in view (moves: a moving picture)
 interface Media { src: string; film: boolean; moves: boolean; still?: string; ar: number }
+// works the bands show only every other picture or film of (their own page still shows them all)
+const THIN = new Set(['octopus-bridge']);
 const isFilm = (s: string) => /\.(mp4|webm|mov)(\?|$)/i.test(s);
 const mediaOf = (p: Project): Media[] => {
   const out: Media[] = [], seen = new Set<string>();
@@ -117,7 +119,7 @@ const mediaOf = (p: Project): Media[] => {
     else if (g.type === 'video') add(g.src, g.poster);
     else if (g.type === 'group') g.items.forEach(i => add(i.src));
   }
-  return out;
+  return THIN.has(p.id) ? out.filter((_, i) => i % 2 === 0) : out;
 };
 const yearsOf = (list: Project[]) => {
   const ys = list.flatMap(p => (p.year.match(/\d{4}/g) ?? []).map(Number));

@@ -478,6 +478,50 @@ export const PROJECTS: Project[] = [
     ]
   },
   {
+    id: 'madde-motion',
+    part: 'form',
+    title: 'Madde Motion',
+    description: {
+      [Language.EN]: "A series of short motion studies made in Cavalry: the studio's ideas turned into light, pattern and type, each with its own sound.",
+      [Language.TR]: "Cavalry'de yapılmış kısa hareket çalışmaları serisi: stüdyonun fikirleri ışığa, desene ve yazıya dönüşüyor; her birinin kendi sesi var."
+    },
+    image: '/works/Madde_Motion/hero.webp',
+    heroFit: 'cover',
+    heroVideo: { src: '/works/Madde_Motion/isik_carki.mp4', poster: '/works/_still/Madde_Motion/isik_carki.webp', aspect: '1080 / 1920' },
+    client: "Self-initiated",
+    year: "2026",
+    services: ["Motion Design", "Procedural Animation", "Sound Design"],
+    challenge: {
+      [Language.EN]: "How does a studio that talks about matter, light and structure show its own thinking without a client brief? Each piece had to say one idea from our manifesto in a few seconds, vertically, on a phone screen.",
+      [Language.TR]: "Madde, ışık ve yapı üzerine konuşan bir stüdyo, bir müşteri brifi olmadan kendi düşüncesini nasıl gösterir? Her parça manifestomuzdaki tek bir fikri birkaç saniyede, dikey olarak, bir telefon ekranında anlatmalıydı."
+    },
+    solution: {
+      [Language.EN]: "Every piece is built from rules rather than keyframes: scripts and shaders in Cavalry set the pattern, the light or the text in motion. A light wheel that splits into colour, a checkerboard of interlocking gears, our manifesto drawn into a black hole, shaped into an eye and a barcode. The sound of each piece was designed from real recordings.",
+      [Language.TR]: "Her parça anahtar karelerle değil kurallarla kuruldu: Cavalry'deki betikler ve shader'lar deseni, ışığı ya da yazıyı harekete geçiriyor. Renklere ayrılan bir ışık çarkı, birbirine kenetlenen dişlilerden bir dama, kara deliğe çekilen, göze ve barkoda dönüşen manifestomuz. Her parçanın sesi gerçek kayıtlardan tasarlandı."
+    },
+    gallery: [
+      {
+        type: 'text',
+        colSpan: 1,
+        title: {
+          [Language.EN]: "Seven pieces",
+          [Language.TR]: "Yedi parça"
+        },
+        content: {
+          [Language.EN]: "Ideas Made Material, Checkerboard, Text Black Hole, Black Hole, Wave, Eye and Barcode. Made for vertical screens; turn the sound on.",
+          [Language.TR]: "Ideas Made Material, Dama, Yazı Kara Delik, Kara Delik, Dalgalı, Göz ve Barkod. Dikey ekran için yapıldı; sesi açın."
+        }
+      },
+      { type: 'video', src: '/works/Madde_Motion/isik_carki.mp4', poster: '/works/_still/Madde_Motion/isik_carki.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true },
+      { type: 'video', src: '/works/Madde_Motion/dama.mp4', poster: '/works/_still/Madde_Motion/dama.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true },
+      { type: 'video', src: '/works/Madde_Motion/yazi_karadelik.mp4', poster: '/works/_still/Madde_Motion/yazi_karadelik.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true },
+      { type: 'video', src: '/works/Madde_Motion/karadelik.mp4', poster: '/works/_still/Madde_Motion/karadelik.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true },
+      { type: 'video', src: '/works/Madde_Motion/dalgali.mp4', poster: '/works/_still/Madde_Motion/dalgali.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true },
+      { type: 'video', src: '/works/Madde_Motion/goz.mp4', poster: '/works/_still/Madde_Motion/goz.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true },
+      { type: 'video', src: '/works/Madde_Motion/barkod.mp4', poster: '/works/_still/Madde_Motion/barkod.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true }
+    ]
+  },
+  {
     id: 'poster',
     part: 'form',
     title: 'Poster',
@@ -964,49 +1008,6 @@ export const PROJECTS: Project[] = [
           { src: '/works/Octopus/ed5814204061893.66a24feeb8cab.mp4' }
         ]
       }
-    ]
-  },  {
-    id: 'madde-motion',
-    part: 'form',
-    title: 'Madde Motion',
-    description: {
-      [Language.EN]: "A series of short motion studies made in Cavalry: the studio's ideas turned into light, pattern and type, each with its own sound.",
-      [Language.TR]: "Cavalry'de yapılmış kısa hareket çalışmaları serisi: stüdyonun fikirleri ışığa, desene ve yazıya dönüşüyor; her birinin kendi sesi var."
-    },
-    image: '/works/Madde_Motion/hero.webp',
-    heroFit: 'cover',
-    heroVideo: { src: '/works/Madde_Motion/isik_carki.mp4', poster: '/works/_still/Madde_Motion/isik_carki.webp', aspect: '1080 / 1920' },
-    client: "Self-initiated",
-    year: "2026",
-    services: ["Motion Design", "Procedural Animation", "Sound Design"],
-    challenge: {
-      [Language.EN]: "How does a studio that talks about matter, light and structure show its own thinking without a client brief? Each piece had to say one idea from our manifesto in a few seconds, vertically, on a phone screen.",
-      [Language.TR]: "Madde, ışık ve yapı üzerine konuşan bir stüdyo, bir müşteri brifi olmadan kendi düşüncesini nasıl gösterir? Her parça manifestomuzdaki tek bir fikri birkaç saniyede, dikey olarak, bir telefon ekranında anlatmalıydı."
-    },
-    solution: {
-      [Language.EN]: "Every piece is built from rules rather than keyframes: scripts and shaders in Cavalry set the pattern, the light or the text in motion. A light wheel that splits into colour, a checkerboard of interlocking gears, our manifesto drawn into a black hole, shaped into an eye and a barcode. The sound of each piece was designed from real recordings.",
-      [Language.TR]: "Her parça anahtar karelerle değil kurallarla kuruldu: Cavalry'deki betikler ve shader'lar deseni, ışığı ya da yazıyı harekete geçiriyor. Renklere ayrılan bir ışık çarkı, birbirine kenetlenen dişlilerden bir dama, kara deliğe çekilen, göze ve barkoda dönüşen manifestomuz. Her parçanın sesi gerçek kayıtlardan tasarlandı."
-    },
-    gallery: [
-      {
-        type: 'text',
-        colSpan: 1,
-        title: {
-          [Language.EN]: "Seven pieces",
-          [Language.TR]: "Yedi parça"
-        },
-        content: {
-          [Language.EN]: "Ideas Made Material, Checkerboard, Text Black Hole, Black Hole, Wave, Eye and Barcode. Made for vertical screens; turn the sound on.",
-          [Language.TR]: "Ideas Made Material, Dama, Yazı Kara Delik, Kara Delik, Dalgalı, Göz ve Barkod. Dikey ekran için yapıldı; sesi açın."
-        }
-      },
-      { type: 'video', src: '/works/Madde_Motion/isik_carki.mp4', poster: '/works/_still/Madde_Motion/isik_carki.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true },
-      { type: 'video', src: '/works/Madde_Motion/dama.mp4', poster: '/works/_still/Madde_Motion/dama.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true },
-      { type: 'video', src: '/works/Madde_Motion/yazi_karadelik.mp4', poster: '/works/_still/Madde_Motion/yazi_karadelik.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true },
-      { type: 'video', src: '/works/Madde_Motion/karadelik.mp4', poster: '/works/_still/Madde_Motion/karadelik.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true },
-      { type: 'video', src: '/works/Madde_Motion/dalgali.mp4', poster: '/works/_still/Madde_Motion/dalgali.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true },
-      { type: 'video', src: '/works/Madde_Motion/goz.mp4', poster: '/works/_still/Madde_Motion/goz.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true },
-      { type: 'video', src: '/works/Madde_Motion/barkod.mp4', poster: '/works/_still/Madde_Motion/barkod.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true }
     ]
   },
 ];
