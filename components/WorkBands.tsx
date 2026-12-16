@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useAnimate, useMotionValue, useReducedMotion, 
 import { useNavigate } from 'react-router-dom';
 import { Language, Project, WorkPart } from '../types';
 import { GLYPHS } from './worksGlyphs';
-import { ASPECT } from './worksMedia';
+import { ASPECT, STILL } from './worksMedia';
 import { useApp } from '../contexts/AppContext';
 
 // One part of the work (Interactive, Product, Form) as three bands laid across the page, read by scrolling.
@@ -37,7 +37,8 @@ const LEAD = [-0.2, 0, 0.15];                                 // how far each ba
 const PACE = 1.15;                                            // page scrolled per pixel the bands move, from work to work (on average)
 const READ = 0.75;                                            // … and along a long work
 const REST = 0.3;                                             // how slow the bands are, against that average, where a work rests
-const GIVE = 0.14;                                            // how long the bands take to catch up with the scroll (s)
+const GIVE = 0.14;
+const SETTLE = 450;                                           // ms a film must be in view, in the work in the middle, before it runs                                            // how long the bands take to catch up with the scroll (s)
 const INSET = 12, GAP = 12;                                   // around and between a work's films and pictures
 const EASE = [0.65, 0, 0.35, 1] as const;
 
@@ -96,7 +97,8 @@ const wordWidth = (w: string) => [...w].reduce((s, ch) => s + (GLYPHS[ch]?.w ?? 
 const placeWord = (w: string) => { let x = 0; return [...w].map(ch => { const at = x, gw = GLYPHS[ch]?.w ?? 0.3; x += gw; return { ch, at, w: gw }; }); };
 
 // everything a work has to show, in the order it is written: its first film or picture, its other films, then its pages
-interface Media { src: string; film: boolean; poster?: string; ar: number }
+// still: a light picture of a film or a moving picture, shown until its work is the one in view (moves: a moving picture)
+interface Media { src: string; film: boolean; moves: boolean; still?: string; ar: number }
 const isFilm = (s: string) => /\.(mp4|webm|mov)(\?|$)/i.test(s);
 const mediaOf = (p: Project): Media[] => {
   const out: Media[] = [], seen = new Set<string>();
@@ -105,7 +107,7 @@ const mediaOf = (p: Project): Media[] => {
     if (!src || !key || seen.has(key)) return;
     seen.add(key);
     const film = isFilm(src);
-    out.push({ src, film, poster, ar: ASPECT[key] ?? (film ? 16 / 9 : 1.5) });
+    out.push({ src, film, moves: !film && !!STILL[key], still: (film && poster) || STILL[key], ar: ASPECT[key] ?? (film ? 16 / 9 : 1.5) });
   };
   if (p.heroVideo) add(p.heroVideo.src, p.heroVideo.poster); else add(p.image);
   p.extraVideos?.forEach(v => add(v.src, v.poster));
@@ -152,7 +154,7 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
   const endRef = useRef<HTMLDivElement>(null);
   const cellRefs = useRef<(HTMLDivElement | null)[]>([]);     // [col * 3 + band]
   const textRefs = useRef<(HTMLDivElement | null)[]>([]);     // [col]: a work's words, kept in view along it
-  const filmRefs = useRef<Record<string, HTMLVideoElement | null>>({});   // `${col}:${i}`
+  const liveRefs = useRef<Record<string, HTMLVideoElement | HTMLImageElement | null>>({});   // `${col}:${i}`: films, moving pictures
   const fillRef = useRef<HTMLDivElement>(null);
   const cueRef = useRef<HTMLDivElement>(null);
   const redraw = useRef<() => void>(() => {});
@@ -182,8 +184,8 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
       const H = vh - top - rail, a = Math.round(H * BANDS[0]), b = Math.round(H * BANDS[1]), c = H - a - b;
       const ww = wordWidth(word);
       const cap = Math.min(a * 0.6, (vw * (narrow ? 0.86 : 0.9) - 2 * pad) / ww);
-      const titleW = Math.max(vw * (narrow ? 0.86 : 0.42), ww * cap + 2 * pad);
-      const textW = narrow ? vw * 0.86 : Math.min(680, Math.max(480, vw * 0.42));
+      const titleW = Math.round(Math.max(vw * (narrow ? 0.86 : 0.42), ww * cap + 2 * pad));
+      const textW = Math.round(narrow ? vw * 0.86 : Math.min(680, Math.max(480, vw * 0.42)));
       const hA = a - 2 * INSET, hC = c - 2 * INSET;
       // a work's films and pictures in two rows: the first one and the films above (unless the top row has run well
       // ahead), the very wide ones below, every other one in whichever row is shorter so far, so the two rows keep pace
@@ -197,7 +199,7 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
           const p = { m, i, band: 2 as const, x: INSET + lc, w: hC * m.ar }; lc += p.w + GAP; return p;
         });
       });
-      const workW = works.map(list => Math.max(textW, ...list.map(p => p.x + p.w + INSET)));
+      const workW = works.map(list => Math.ceil(Math.max(textW, ...list.map(p => p.x + p.w + INSET))));   // whole pixels, see draw
       const widths = [titleW, ...workW, vw];   // the way on fills the page
       const lefts: number[] = []; let x = 0;
       for (const w of widths) { lefts.push(x); x += w; }
@@ -234,13 +236,15 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
     if (!L) return;
     let raf = 0, shown = -1, lastT = 0, now = -1;
     const fs: number[] = [], offs: number[] = [];
-    const films = L.works.flatMap((list, k) => list.filter(p => p.m.film).map(p => ({ ...p, col: k + 1, key: `${k + 1}:${p.i}` })));
+    const moving = L.works.flatMap((list, k) => list.filter(p => p.m.film || p.m.moves).map(p => ({ ...p, col: k + 1, key: `${k + 1}:${p.i}`, on: false, since: 0 })));
+    let wait = 0;   // a timer to look again once a film has been in view long enough
     const target = () => {
       const root = rootRef.current;
       return root ? Math.min(L.total, Math.max(0, -root.getBoundingClientRect().top)) : 0;
     };
     const draw = (p: number) => {
       const { vw, stops, vel, lens, at, lefts, widths } = L;
+      const dpr = window.devicePixelRatio || 1;
       let j = 0;
       while (j < lens.length - 1 && at[j + 1] < p) j++;
       const u = c01((p - at[j]) / lens[j]);
@@ -250,13 +254,15 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
       const x = stops[j].x - d * e;
       // between two works the bands part; along a work, and onto the way on, they stay together
       const bend = reduce || along || j === lens.length - 1 ? 0 : Math.sin(Math.PI * e) * Math.min(d, vw * 0.6);
-      const bx = LEAD.map(l => x + l * bend);
-      bandRefs.forEach((r, i) => { if (r.current) r.current.style.transform = `translate3d(${bx[i].toFixed(1)}px,0,0)`; });
-      if (endRef.current) endRef.current.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
+      // on the screen's own pixels, so a work's words, held still by moving them back by exactly as much as their band
+      // moved, come out still to the pixel and do not shake
+      const bx = LEAD.map(l => Math.round((x + l * bend) * dpr) / dpr);
+      bandRefs.forEach((r, i) => { if (r.current) r.current.style.transform = `translate3d(${bx[i]}px,0,0)`; });
+      if (endRef.current) endRef.current.style.transform = `translate3d(${bx[1]}px,0,0)`;
       if (fillRef.current) fillRef.current.style.transform = `scaleX(${(p / L.total).toFixed(4)})`;
       if (cueRef.current) cueRef.current.style.opacity = String(1 - c01(p / 80));
       for (let col = 1; col < last; col++) {
-        const s = x + lefts[col], w = widths[col];
+        const s = bx[1] + lefts[col], w = widths[col];
         // nearness to the middle of the page
         const f = 1 - smooth(Math.max(0, s - vw / 2, vw / 2 - s - w) / (vw * 0.3));
         if (Math.abs((fs[col] ?? -1) - f) >= 0.004) {
@@ -264,19 +270,35 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
           for (let band = 0; band < 3; band++) cellRefs.current[col * 3 + band]?.style.setProperty('--f', f.toFixed(3));
         }
         // the work's words stay at the left of the page while the rest of it passes
-        const off = Math.round(Math.min(Math.max(-s, 0), w - L.textW));
+        const off = Math.min(Math.max(-s, 0), w - L.textW);
         if (offs[col] !== off) { offs[col] = off; const t = textRefs.current[col]; if (t) t.style.transform = `translate3d(${off}px,0,0)`; }
       }
-      // films play, without sound, while at least half of one is in view
-      for (const fm of films) {
-        const el = filmRefs.current[fm.key]; if (!el) continue;
-        const s = bx[fm.band] + lefts[fm.col] + fm.x;
-        const on = !reduce && !viewing.current && (Math.min(s + fm.w, vw) - Math.max(s, 0)) / fm.w > 0.5;
-        if (on && el.paused) el.play().catch(() => {});
-        else if (!on && !el.paused) el.pause();
-      }
       const col = u < 0.5 ? stops[j].col : stops[j + 1].col;
-      if (col !== now) { now = col; setActive(col); }
+      // films (without sound) and moving pictures run only in the work in the middle, once at least half of one has
+      // been in view for a moment; everywhere else they show a light still. So a film or a moving picture is loaded
+      // only when its work is the one being looked at, not while the page is scrolled past it, and few run at once
+      const t = performance.now();
+      let soon = false;
+      for (const it of moving) {
+        const el = liveRefs.current[it.key]; if (!el) continue;
+        const s = bx[it.band] + lefts[it.col] + it.x;
+        const seen = (Math.min(s + it.w, vw) - Math.max(s, 0)) / it.w;
+        const there = !reduce && !viewing.current && it.col === col && seen > 0.5;
+        it.since = there ? it.since || t : 0;
+        const live = there && t - it.since >= SETTLE;
+        if (there && !live) soon = true;
+        if (el instanceof HTMLVideoElement) {
+          if (live && el.paused) el.play().catch(() => {});
+          else if (!live && !el.paused) el.pause();
+        } else if (live && !it.on) { it.on = true; el.src = it.m.src; }
+        else if (it.on && it.m.still && (seen <= 0 || viewing.current)) { it.on = false; el.src = it.m.still; }
+      }
+      if (soon && !wait) wait = window.setTimeout(() => { wait = 0; redraw.current(); }, SETTLE + 30);
+      if (col !== now) {
+        now = col; setActive(col);
+        // every other column brings itself to the middle when clicked
+        cellRefs.current.forEach((c, k) => c?.classList.toggle('cursor-pointer', Math.floor(k / 3) !== col));
+      }
     };
     const frame = (t: number) => {
       raf = 0;
@@ -295,7 +317,7 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
     shown = target(); draw(shown);
     window.addEventListener('scroll', ask, { passive: true });
     window.addEventListener('wheel', wheel, { passive: true });
-    return () => { window.removeEventListener('scroll', ask); window.removeEventListener('wheel', wheel); cancelAnimationFrame(raf); };
+    return () => { window.removeEventListener('scroll', ask); window.removeEventListener('wheel', wheel); cancelAnimationFrame(raf); clearTimeout(wait); };
   }, [L, reduce, last]);
 
   // films in the bands stop while one is open on its own, and go on after
@@ -373,7 +395,7 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
       </button>
     );
     return (
-      <div ref={el => { textRefs.current[col] = el; }} className="absolute top-0 left-0 h-full" style={{ width: L.textW }}>
+      <div ref={el => { textRefs.current[col] = el; }} className="absolute top-0 left-0 h-full will-change-transform" style={{ width: L.textW }}>
         <div className="h-full flex gap-6" style={{ ...FADE, padding: L.pad }}>
           <div className="flex flex-col justify-between min-w-0 shrink-0 w-full md:w-[44%]">
             <div>
@@ -417,20 +439,23 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
         <p className={`text-[13px] leading-relaxed ${muted} line-clamp-4`}>{p.challenge[language]}</p>
       </div>
     ) : null;
-    // a picture or film comes up softly once it has loaded, instead of appearing all at once
-    const loaded = (e: React.SyntheticEvent<HTMLElement>) => { const box = e.currentTarget.parentElement; if (box) box.style.opacity = '1'; };
+    // a picture, a still or a film comes up softly once it is there, instead of appearing all at once; a film over its
+    // still once it runs
+    const shown = (e: React.SyntheticEvent<HTMLElement>) => { e.currentTarget.style.opacity = '1'; };
+    const look = `absolute inset-0 w-full h-full object-cover ${reduce ? '' : 'opacity-0 transition-opacity duration-700 ease-out'}`;
     return row.map(({ m, i, x, w }) => (
       <button key={m.src} type="button" onClick={e => { e.stopPropagation(); setView({ col, i, from: e.currentTarget.getBoundingClientRect() }); }}
         className="group/m absolute overflow-hidden bg-madde-black/5 dark:bg-white/5"
         style={{ left: x, top: INSET, width: w, height: h }}
         aria-label={`${p.title} — ${m.film ? 'film' : (en ? 'picture' : 'görsel')} ${i + 1}`}>
-        <span className="absolute inset-0 transition-opacity duration-700 ease-out" style={{ opacity: m.poster || reduce ? 1 : 0 }}>
-          {m.film ? (
-            <video ref={v => { filmRefs.current[`${col}:${i}`] = v; }} src={m.src} poster={m.poster} onLoadedData={loaded}
-              muted loop playsInline preload={reduce ? 'metadata' : 'none'} style={IMG}
-              className="absolute inset-0 w-full h-full object-cover" />
-          ) : (
-            <img src={m.src} alt="" loading="lazy" decoding="async" onLoad={loaded} style={IMG} className="absolute inset-0 w-full h-full object-cover" />
+        <span className="absolute inset-0" style={IMG}>
+          {(m.still || !m.film) && (
+            <img ref={m.moves ? el => { liveRefs.current[`${col}:${i}`] = el; } : undefined} src={m.still ?? m.src} alt=""
+              loading="lazy" decoding="async" onLoad={shown} className={look} />
+          )}
+          {m.film && (
+            <video ref={el => { liveRefs.current[`${col}:${i}`] = el; }} src={m.src} muted loop playsInline
+              preload={m.still ? 'none' : 'metadata'} onPlaying={shown} onLoadedData={m.still ? undefined : shown} className={look} />
           )}
         </span>
         {m.film && (
@@ -448,6 +473,33 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
   const bandTops = L ? [0, L.a, L.a + L.b] : [];
   const bandHs = L ? [L.a, L.b, L.c] : [];
 
+  // the three bands and every work in them: built again only when the layout or the words change, not as the
+  // scroll moves from one work to the next
+  const bands = useMemo(() => L && [0, 1, 2].map(band => (
+    <div key={band} ref={bandRefs[band]} className="absolute left-0 will-change-transform"
+      style={{ top: L.top + bandTops[band], height: bandHs[band] }}>
+      {L.widths.slice(0, last).map((w, col) => (
+        <div key={col} ref={el => { cellRefs.current[col * 3 + band] = el; }}
+          className="absolute top-0 h-full" style={{ left: L.lefts[col], width: w }}
+          onClick={() => { if (col !== activeRef.current) goTo(col); }}>
+          {/* a work's own ground, there as it comes to the middle */}
+          {col > 0 && <div className="absolute inset-0 bg-madde-black dark:bg-white pointer-events-none" style={{ opacity: 'calc(0.045 * var(--f, 0))' }} />}
+          {col > 0 && (
+            <motion.div className={`absolute left-0 top-0 bottom-0 w-px origin-top ${line}`}
+              initial={reduce ? false : { scaleY: 0 }} animate={{ scaleY: 1 }}
+              transition={{ duration: 0.7, delay: 0.55 + Math.min(col, 4) * 0.06 + band * 0.05, ease: EASE }} />
+          )}
+          <motion.div className="relative h-full"
+            initial={reduce || (col === 0 && band === 0) ? false : { clipPath: 'inset(0 100% 0 0)' }}
+            animate={{ clipPath: 'inset(0 0% 0 0)' }}
+            transition={{ duration: 0.9, delay: col === 0 ? landed + band * 0.08 : 0.75 + Math.min(col, 4) * 0.09 + band * 0.06, ease: EASE }}>
+            {col === 0 ? head(band) : band === 1 ? words(col) : frames(col, band as 0 | 2)}
+          </motion.div>
+        </div>
+      ))}
+    </div>
+  )), [L, media, projects, en, language, darkMode, reduce, word, partNo, meta, landed, last]);
+
   return (
     <div ref={rootRef} className="relative" style={{ height: L ? `calc(100svh + ${Math.ceil(L.total)}px)` : '100svh' }}>
       <div ref={stageRef} className="sticky top-0 h-[100svh] overflow-hidden select-none">
@@ -460,30 +512,7 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
                 transition={{ duration: 1.1, delay: 0.15 + i * 0.07, ease: EASE }} />
             ))}
 
-            {[0, 1, 2].map(band => (
-              <div key={band} ref={bandRefs[band]} className="absolute left-0 will-change-transform"
-                style={{ top: L.top + bandTops[band], height: bandHs[band] }}>
-                {L.widths.slice(0, last).map((w, col) => (
-                  <div key={col} ref={el => { cellRefs.current[col * 3 + band] = el; }}
-                    className="absolute top-0 h-full" style={{ left: L.lefts[col], width: w }}
-                    onClick={col !== active ? () => goTo(col) : undefined}>
-                    {/* a work's own ground, there as it comes to the middle */}
-                    {col > 0 && <div className="absolute inset-0 bg-madde-black dark:bg-white pointer-events-none" style={{ opacity: 'calc(0.045 * var(--f, 0))' }} />}
-                    {col > 0 && (
-                      <motion.div className={`absolute left-0 top-0 bottom-0 w-px origin-top ${line}`}
-                        initial={reduce ? false : { scaleY: 0 }} animate={{ scaleY: 1 }}
-                        transition={{ duration: 0.7, delay: 0.55 + Math.min(col, 4) * 0.06 + band * 0.05, ease: EASE }} />
-                    )}
-                    <motion.div className={`relative h-full ${col !== active ? 'cursor-pointer' : ''}`}
-                      initial={reduce || (col === 0 && band === 0) ? false : { clipPath: 'inset(0 100% 0 0)' }}
-                      animate={{ clipPath: 'inset(0 0% 0 0)' }}
-                      transition={{ duration: 0.9, delay: col === 0 ? landed + band * 0.08 : 0.75 + Math.min(col, 4) * 0.09 + band * 0.06, ease: EASE }}>
-                      {col === 0 ? head(band) : band === 1 ? words(col) : frames(col, band as 0 | 2)}
-                    </motion.div>
-                  </div>
-                ))}
-              </div>
-            ))}
+            {bands}
 
             {/* the way on: one panel across the three bands, the next part's name in the middle of the page */}
             <div ref={endRef} className="absolute left-0 will-change-transform" style={{ top: L.top, height: L.a + L.b + L.c }}>
@@ -752,8 +781,8 @@ const Viewer: React.FC<{
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
               <div data-media className="max-w-full pointer-events-auto" style={size}>
                 {m.film
-                  ? <video src={m.src} poster={m.poster} controls autoPlay loop playsInline className="block w-full h-full bg-black" />
-                  : <img src={m.src} alt="" className="block w-full h-full object-contain" />}
+                  ? <video src={m.src} poster={m.still} controls autoPlay loop playsInline className="block w-full h-full bg-black" />
+                  : <Picture src={m.src} still={m.still} />}
               </div>
             </motion.div>
           </AnimatePresence>
@@ -762,4 +791,17 @@ const Viewer: React.FC<{
     </div>,
     document.body,
   );
+};
+
+// a picture open on its own; a moving one shows its still until all of it has come
+const Picture: React.FC<{ src: string; still?: string }> = ({ src, still }) => {
+  const [ready, setReady] = useState(!still);
+  useEffect(() => {
+    if (!still) return;
+    const im = new Image();
+    im.onload = () => setReady(true);
+    im.src = src;
+    return () => { im.onload = null; };
+  }, [src, still]);
+  return <img src={ready ? src : still} alt="" className="block w-full h-full object-contain" />;
 };
