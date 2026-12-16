@@ -20,12 +20,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useApp } from './contexts/AppContext';
 import { Language } from './types';
 
-// Scroll to top on every route change
+// Every page starts at its top. The page scrolls smoothly (scroll-smooth on <html>), so this goes there at once,
+// and on moving to another page only once the old one has faded out (see AnimatedRoutes): done while it is still
+// there, it rolls back through everything above, and the new one opens part way down and rolls up too
+const toTop = () => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); };
 function ScrollToTop() {
-  const { pathname } = useLocation();
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+  useEffect(() => { toTop(); }, []);
   return null;
 }
 
@@ -51,7 +51,7 @@ function AnimatedRoutes({ language }: { language: Language }) {
   if (location.pathname.replace(/\/+$/, '') === '/studio') return <Navigate to="/#studio" replace />;
 
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence mode="wait" onExitComplete={toTop}>
       <motion.div
         key={location.pathname}
         initial={{ opacity: 0 }}

@@ -165,6 +165,7 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
   const [view, setView] = useState<{ col: number; i: number; from: DOMRect } | null>(null);
   const viewing = useRef(false);
   viewing.current = !!view;
+  const held = useRef(false);                       // on the way to the next part: the bands stay as they are
 
   const word = part.label;
   const partNo = parts.findIndex(p => p.id === part.id);
@@ -310,7 +311,7 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
       draw(shown);
       if (shown !== p) raf = requestAnimationFrame(frame); else lastT = 0;
     };
-    const ask = () => { if (!raf) raf = requestAnimationFrame(frame); };
+    const ask = () => { if (!raf && !held.current) raf = requestAnimationFrame(frame); };
     // a sideways swipe on a touchpad scrolls too
     const wheel = (e: WheelEvent) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.2) window.scrollBy(0, e.deltaX); };
     redraw.current = () => draw(shown);
@@ -343,6 +344,7 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
   // on to the next part: its letters leave to the right first
   const goOn = () => {
     if (leaving) return;
+    held.current = true;
     if (reduce) { navigate(`/works/${next.id}`); return; }
     setLeaving(true);
     window.setTimeout(() => navigate(`/works/${next.id}`), 620);
