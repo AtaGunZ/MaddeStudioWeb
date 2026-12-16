@@ -519,18 +519,14 @@ export const PROJECTS: Project[] = [
       { type: 'video', src: '/works/Madde_Motion/dalgali.mp4', poster: '/works/_still/Madde_Motion/dalgali.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true },
       { type: 'video', src: '/works/Madde_Motion/goz.mp4', poster: '/works/_still/Madde_Motion/goz.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true },
       { type: 'video', src: '/works/Madde_Motion/barkod.mp4', poster: '/works/_still/Madde_Motion/barkod.webp', colSpan: 1, customAspect: 'aspect-[9/16]', soundToggle: true, playOnView: true },
-      { type: 'image', src: '/works/Madde_Motion/posts/isin_kagit.webp', colSpan: 1 },
-      { type: 'image', src: '/works/Madde_Motion/posts/isin_rgb.webp', colSpan: 1 },
-      { type: 'image', src: '/works/Madde_Motion/posts/isin_sari.webp', colSpan: 1 },
-      { type: 'image', src: '/works/Madde_Motion/posts/insa_kapak.webp', colSpan: 1 },
-      { type: 'image', src: '/works/Madde_Motion/posts/insa_ayrilma.webp', colSpan: 1 },
-      { type: 'image', src: '/works/Madde_Motion/posts/insa_kelimeler.webp', colSpan: 1 },
-      { type: 'image', src: '/works/Madde_Motion/posts/insa_kapanis.webp', colSpan: 1 },
-      { type: 'image', src: '/works/Madde_Motion/posts/kare_sari.webp', colSpan: 1 },
-      { type: 'image', src: '/works/Madde_Motion/posts/kare_siyah_beyaz.webp', colSpan: 1 },
-      { type: 'image', src: '/works/Madde_Motion/posts/dama_renk.webp', colSpan: 1 },
-      { type: 'image', src: '/works/Madde_Motion/posts/yazi_karadelik.webp', colSpan: 1 },
-      { type: 'image', src: '/works/Madde_Motion/posts/barkod_afis.webp', colSpan: 1 }
+      { type: 'video', src: '/works/Madde_Motion/posts/isik_1_kapak.mp4', poster: '/works/_still/Madde_Motion/posts/isik_1_kapak.webp', colSpan: 1, customAspect: 'aspect-[4/5]', autoPlay: true, muted: true, loop: true, playOnView: true },
+      { type: 'video', src: '/works/Madde_Motion/posts/isik_2_eskiz.mp4', poster: '/works/_still/Madde_Motion/posts/isik_2_eskiz.webp', colSpan: 1, customAspect: 'aspect-[4/5]', autoPlay: true, muted: true, loop: true, playOnView: true },
+      { type: 'video', src: '/works/Madde_Motion/posts/isik_3_uc_renk.mp4', poster: '/works/_still/Madde_Motion/posts/isik_3_uc_renk.webp', colSpan: 1, customAspect: 'aspect-[4/5]', autoPlay: true, muted: true, loop: true, playOnView: true },
+      { type: 'video', src: '/works/Madde_Motion/posts/isik_4_renkler.mp4', poster: '/works/_still/Madde_Motion/posts/isik_4_renkler.webp', colSpan: 1, customAspect: 'aspect-[4/5]', autoPlay: true, muted: true, loop: true, playOnView: true },
+      { type: 'video', src: '/works/Madde_Motion/posts/karadelik_1_kapak.mp4', poster: '/works/_still/Madde_Motion/posts/karadelik_1_kapak.webp', colSpan: 1, customAspect: 'aspect-[4/5]', autoPlay: true, muted: true, loop: true, playOnView: true },
+      { type: 'video', src: '/works/Madde_Motion/posts/karadelik_2_yol.mp4', poster: '/works/_still/Madde_Motion/posts/karadelik_2_yol.webp', colSpan: 1, customAspect: 'aspect-[4/5]', autoPlay: true, muted: true, loop: true, playOnView: true },
+      { type: 'video', src: '/works/Madde_Motion/posts/karadelik_3_uzak_yakin.mp4', poster: '/works/_still/Madde_Motion/posts/karadelik_3_uzak_yakin.webp', colSpan: 1, customAspect: 'aspect-[4/5]', autoPlay: true, muted: true, loop: true, playOnView: true },
+      { type: 'video', src: '/works/Madde_Motion/posts/karadelik_4_cerceve.mp4', poster: '/works/_still/Madde_Motion/posts/karadelik_4_cerceve.webp', colSpan: 1, customAspect: 'aspect-[4/5]', autoPlay: true, muted: true, loop: true, playOnView: true }
     ]
   },
   {

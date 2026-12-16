@@ -101,7 +101,7 @@ const placeWord = (w: string) => { let x = 0; return [...w].map(ch => { const at
 interface Media { src: string; film: boolean; moves: boolean; still?: string; ar: number }
 // works the bands show only every other picture or film of (their own page still shows them all)
 const THIN = new Set(['octopus-bridge']);
-// works whose films all run in the top row and whose pictures (the posts made from them) run below
+// works whose own films all run in the top row and the posts made from them (under /posts/) below
 const SPLIT = new Set(['madde-motion']);
 const isFilm = (s: string) => /\.(mp4|webm|mov)(\?|$)/i.test(s);
 const mediaOf = (p: Project): Media[] => {
@@ -209,7 +209,7 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
         let la = 0, lc = 0;
         return list.map((m, i): Placed => {
           const wa = hA * m.ar;
-          const above = split[k] ? m.film : i === 0 || (m.ar <= 2.4 && (m.film ? la - lc <= wa + hA * 1.2 : la <= lc));
+          const above = split[k] ? m.film && !m.src.includes('/posts/') : i === 0 || (m.ar <= 2.4 && (m.film ? la - lc <= wa + hA * 1.2 : la <= lc));
           if (above) { const p = { m, i, band: 0 as const, x: INSET + la, w: wa }; la += wa + GAP; return p; }
           const p = { m, i, band: 2 as const, x: INSET + lc, w: hC * m.ar }; lc += p.w + GAP; return p;
         });
