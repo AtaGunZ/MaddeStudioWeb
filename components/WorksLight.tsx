@@ -102,14 +102,14 @@ const word = (label: string): Word => {
 type Corridor = { a: number; cw: number; cap: number; part: number; wd: Word; Lm: number };   // cw: radians per cap height
 
 export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }) => {
-  const canRef = useRef<HTMLCanvasElement>(null);
+  const canRef = useRef<HTMLCanvasElement>(null), ringRef = useRef<HTMLCanvasElement>(null);
   const ready = useIntroReady();   // on a first visit the opening loader covers the page: start once it is gone
   const live = useRef({ ready, dark, onSelect, parts, hover: -1, select: (_pi: number) => {}, hoverPart: (_pi: number) => {} });
   live.current.ready = ready; live.current.dark = dark; live.current.onSelect = onSelect; live.current.parts = parts;
 
   useEffect(() => {
-    const cv = canRef.current; if (!cv) return;
-    const ctx = cv.getContext('2d'); if (!ctx) return;
+    const cv = canRef.current, rv = ringRef.current; if (!cv || !rv) return;
+    const ctx = cv.getContext('2d'), rtx = rv.getContext('2d'); if (!ctx || !rtx) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let T0 = -1;
     const now = () => {                          // reduced motion: everything already settled
@@ -181,12 +181,40 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
       const r = cv.getBoundingClientRect(); W = r.width; H = r.height;
       top = (document.querySelector('nav.fixed')?.getBoundingClientRect().height ?? 0) + 6;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cv.width = rv.width = Math.round(W * dpr); cv.height = rv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); rtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       layout(); if (reduce) draw();
+    };
+
+    // the middle ground: rings spread slowly out from the sun, each a plain hairline in the page's light colour,
+    // seen only in the dark gaps (they sit on a canvas of their own under the rays and the words). A hover sends
+    // one more out, gently. They never stop moving, so they are drawn every frame; the layer is only a few arcs,
+    // while the rays and words above keep to IDLE_FPS once settled.
+    let ringsClear = true;
+    const drawRings = (t: number) => {
+      const wv = c01((t - 0.9) / 1.2) * (exitAt < 0 ? 1 : 1 - inOut((t - exitAt - 0.1) / 0.55));
+      if (wv <= 0 || !cor.length) { if (!ringsClear) { rtx.clearRect(0, 0, W, H); ringsClear = true; } return; }
+      rtx.clearRect(0, 0, W, H); ringsClear = false;
+      const { cx, cy, R0 } = geo(), LW = Math.log(Math.hypot(W, H) * 1.1 / R0);
+      rtx.strokeStyle = live.current.dark ? '#F5F5F7' : '#121212'; rtx.lineWidth = 1.5;
+      const k = live.current.dark ? 0.42 : 0.5;
+      const ring = (r: number, a: number) => {
+        if (a <= 0.01) return;
+        rtx.globalAlpha = a * k; rtx.beginPath(); rtx.arc(cx, cy, r, 0, Math.PI * 2); rtx.stroke();
+      };
+      const ph = reduce ? 0.35 : t / WAVE_T;
+      for (let i = 0; i < WAVES; i++) {
+        const u = ((ph + i / WAVES) % 1 + 1) % 1;                        // 0 at the sun, 1 off the page
+        ring(R0 * Math.exp(u * LW), wv * Math.sin(Math.PI * u));
+      }
+      const pu = (t - kick) / 3;
+      if (!reduce && lastHover >= 0 && pu > 0 && pu < 1) ring(R0 * Math.exp(LW * 0.35 * outC(pu)), wv * 0.7 * Math.sin(Math.PI * pu));
+      rtx.globalAlpha = 1;
     };
 
     const draw = () => {
       const t = now(), L = live.current;
+      if (reduce) drawRings(t);
       ctx.clearRect(0, 0, W, H);
       if (!cor.length) return;
       const { g, core, cx, cy, R0, r0 } = geo();
@@ -291,29 +319,6 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
         ctx.restore();
       });
 
-      // the middle ground: rings spread slowly out from the sun, each a plain hairline in the page's light colour,
-      // seen only in the dark gaps (the rays and the words cover them). A hover sends one more out, gently.
-      const LW = Math.log(Lmax / R0), wv = c01((t - 0.9) / 1.2) * (1 - ex(0));
-      const waves: { r: number; a: number }[] = [];
-      if (wv > 0) {
-        const ph = reduce ? 0.35 : t / WAVE_T;
-        for (let i = 0; i < WAVES; i++) {
-          const u = ((ph + i / WAVES) % 1 + 1) % 1;                    // 0 at the sun, 1 off the page
-          waves.push({ r: R0 * Math.exp(u * LW), a: wv * Math.sin(Math.PI * u) });
-        }
-        const pu = (t - kick) / 3;
-        if (!reduce && lastHover >= 0 && pu > 0 && pu < 1) waves.push({ r: R0 * Math.exp(LW * 0.35 * outC(pu)), a: wv * 0.7 * Math.sin(Math.PI * pu) });
-      }
-      const ringLines = (k: number) => {
-        ctx.strokeStyle = fg; ctx.lineWidth = 1.5;
-        for (const w of waves) {
-          if (w.a <= 0.01) continue;
-          ctx.globalAlpha = w.a * k;
-          ctx.beginPath(); ctx.arc(cx, cy, w.r, 0, Math.PI * 2); ctx.stroke();
-        }
-        ctx.globalAlpha = 1;
-      };
-      ringLines(L.dark ? 0.42 : 0.5);
 
       for (const ly of LAYERS) {
         ctx.fillStyle = ly.col || fg;
@@ -380,8 +385,8 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
       raf = requestAnimationFrame(loop);
       const t = now();
       if (t < 0) { if (lastT !== -2) { lastT = -2; draw(); } return; }   // waiting for the opening loader: one empty frame
-      if (!busy(t) && t - lastT < 1 / IDLE_FPS - 0.004) return;
-      lastT = t; draw();
+      if (busy(t) || t - lastT >= 1 / IDLE_FPS - 0.004) { lastT = t; draw(); }
+      drawRings(t);                                                      // after draw: a new hover sets kick there
     };
     const start = () => { if (!reduce && seen && !raf) raf = requestAnimationFrame(loop); };
     const stop = () => { cancelAnimationFrame(raf); raf = 0; };
@@ -423,6 +428,7 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
 
   return (
     <div className="absolute inset-0">
+      <canvas ref={ringRef} className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true" />
       <canvas ref={canRef} className="absolute inset-0 w-full h-full" aria-hidden="true" />
       {/* the same three choices for keyboards and screen readers; focus opens the corridor on the canvas */}
       <nav aria-label={ariaLabel} className="sr-only">
