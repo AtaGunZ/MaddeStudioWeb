@@ -38,8 +38,8 @@ const FRAME_L = 0.62, FRAME_GAP = 0.035, FLOW = 0.075, SHOW_A = 0.5;   // works 
                                                // radius), gap and flow (log radius, a second), strength
 const SHADE = 1.6;                             // the frames come out of shadow by this many sun radii
 const SUN = 1.03, CORE = 0.84;                 // the sun is a ring: its outer edge close to the rays, its core dark (shares of its place size)
-const WAVES = 3, WAVE_T = 24, WAVE_GAP = 7;  // rings that spread out from the sun behind the words: how many on the page, seconds
-                                               // each takes to cross it, px between the two lines of a ring
+const WAVES = 3, WAVE_T = 24;                 // rings that spread out from the sun behind the words: how many on the page, seconds
+                                               // each takes to cross it
 const IDLE_FPS = 30;                           // once everything has settled only the rays breathe: half the frames are enough
 
 const c01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -291,8 +291,8 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
         ctx.restore();
       });
 
-      // the middle ground: rings spread slowly out from the sun, each a pair of plain hairlines in the page's light
-      // colour, seen only in the dark gaps (the rays and the words cover them). A hover sends one more out, quickly.
+      // the middle ground: rings spread slowly out from the sun, each a plain hairline in the page's light colour,
+      // seen only in the dark gaps (the rays and the words cover them). A hover sends one more out, gently.
       const LW = Math.log(Lmax / R0), wv = c01((t - 0.9) / 1.2) * (1 - ex(0));
       const waves: { r: number; a: number }[] = [];
       if (wv > 0) {
@@ -301,17 +301,15 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
           const u = ((ph + i / WAVES) % 1 + 1) % 1;                    // 0 at the sun, 1 off the page
           waves.push({ r: R0 * Math.exp(u * LW), a: wv * Math.sin(Math.PI * u) });
         }
-        const pu = (t - kick) / 1.8;
-        if (!reduce && lastHover >= 0 && pu > 0 && pu < 1) waves.push({ r: R0 + (Lmax - R0) * outC(pu) * 0.8, a: wv * (1 - pu) });
+        const pu = (t - kick) / 3;
+        if (!reduce && lastHover >= 0 && pu > 0 && pu < 1) waves.push({ r: R0 * Math.exp(LW * 0.35 * outC(pu)), a: wv * 0.7 * Math.sin(Math.PI * pu) });
       }
       const ringLines = (k: number) => {
-        ctx.strokeStyle = fg;
+        ctx.strokeStyle = fg; ctx.lineWidth = 1.5;
         for (const w of waves) {
           if (w.a <= 0.01) continue;
-          ctx.globalAlpha = w.a * k; ctx.lineWidth = 1.5;
+          ctx.globalAlpha = w.a * k;
           ctx.beginPath(); ctx.arc(cx, cy, w.r, 0, Math.PI * 2); ctx.stroke();
-          ctx.globalAlpha = w.a * k * 0.6; ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.arc(cx, cy, w.r + WAVE_GAP, 0, Math.PI * 2); ctx.stroke();
         }
         ctx.globalAlpha = 1;
       };
