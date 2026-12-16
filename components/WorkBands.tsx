@@ -39,6 +39,7 @@ const READ = 0.75;                                            // … and along a
 const REST = 0.3;                                             // how slow the bands are, against that average, where a work rests
 const GIVE = 0.14;
 const SETTLE = 450;                                           // ms a film must be in view, in the work in the middle, before it runs                                            // how long the bands take to catch up with the scroll (s)
+const FILMS = 3;                                              // films that run at once on a larger screen
 const INSET = 12, GAP = 12;                                   // around and between a work's films and pictures
 const EASE = [0.65, 0, 0.35, 1] as const;
 
@@ -302,16 +303,17 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
         const s = bx[it.band] + lefts[it.col] + it.x;
         return (Math.min(s + it.w, vw) - Math.max(s, 0)) / it.w;
       };
-      // on a phone, one film at a time: the one most in view
-      let one = '';
-      if (vw < 768) {
-        let most = 0.5;
-        for (const it of moving) if (it.m.film && it.col === col) { const v = seenOf(it); if (v > most) { most = v; one = it.key; } }
-      }
+      // only a few films run at once (one on a phone): those most in view, the nearest the middle first
+      const mid = (it: typeof moving[number]) => Math.abs(bx[it.band] + lefts[it.col] + it.x + it.w / 2 - vw / 2);
+      const run = new Set(moving
+        .filter(it => it.m.film && it.col === col && seenOf(it) > 0.5)
+        .sort((p, q) => seenOf(q) - seenOf(p) || mid(p) - mid(q))
+        .slice(0, vw < 768 ? 1 : FILMS)
+        .map(it => it.key));
       for (const it of moving) {
         const el = liveRefs.current[it.key]; if (!el) continue;
         const seen = seenOf(it);
-        const there = !reduce && !viewing.current && it.col === col && seen > 0.5 && (!one || !it.m.film || it.key === one);
+        const there = !reduce && !viewing.current && it.col === col && seen > 0.5 && (!it.m.film || run.has(it.key));
         it.since = there ? it.since || t : 0;
         const live = there && t - it.since >= SETTLE;
         if (there && !live) soon = true;
