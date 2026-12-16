@@ -57,8 +57,7 @@ export const CustomCursor: React.FC = () => {
         };
     }, [cursorX, cursorY, isTouchDevice]);
 
-    // while a page loads the square turns gently: a quarter turn that eases in and out, a short rest, again,
-    // and once the page is there it finishes the turn it is on and stands upright again.
+    // while a page loads the square turns gently: a quarter turn that eases in and out, a short rest, again.
     // Loading: the opening loader on the first visit, and after moving to another page until the page has
     // faded in and the pictures in view have arrived (at most 4 s).
     const ready = useIntroReady();
@@ -84,29 +83,37 @@ export const CustomCursor: React.FC = () => {
     }, [pathname]);
 
     const rotate = useMotionValue(0);
-    const busy = useRef(false), turning = useRef(false);
     // the turn starts the moment a link is pressed, not when the next page appears; a press that leads nowhere
-    // (a button on the same page) gives just the one quarter turn
+    // (a button on the same page) stops at once. The moment the page is there the turning stops: the square
+    // settles on the nearest quarter (a short ease, never another turn) and stands upright again.
     const [pressed, setPressed] = useState(false);
-    busy.current = !ready || pageLoading || pressed;
+    const busy = !ready || pageLoading || pressed;
+    const run = useRef(0);                                   // which turning is current; a new one or a stop ends the old
+    const turn = useRef<ReturnType<typeof animate> | null>(null);
+    const turning = useRef(false);
     useEffect(() => {
-        if (isTouchDevice || !busy.current || turning.current) return;
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        turning.current = true;
-        (async () => {
-            while (busy.current) {
-                await animate(rotate, rotate.get() + 90, { duration: 0.9, ease: [0.65, 0, 0.35, 1] });
-                if (!busy.current) break;
-                await new Promise(r => setTimeout(r, 200));
-            }
-            // a quarter turn leaves the square as it was but not the logo's ball: back to upright. Unseen while
-            // the ball is closed; while it is open, the square turns on to a full turn instead.
-            while (Math.round(rotate.get()) % 360 !== 0 && onLinkRef.current)
-                await animate(rotate, rotate.get() + 90, { duration: 0.9, ease: [0.65, 0, 0.35, 1] });
-            rotate.set(0);
+        if (isTouchDevice || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (busy) {
+            if (turning.current) return;
+            turning.current = true;
+            const me = ++run.current;
+            (async () => {
+                while (run.current === me) {
+                    turn.current = animate(rotate, rotate.get() + 90, { duration: 0.9, ease: [0.65, 0, 0.35, 1] });
+                    await turn.current;
+                    if (run.current !== me) return;
+                    await new Promise(r => setTimeout(r, 200));
+                }
+            })();
+        } else if (turning.current) {
             turning.current = false;
-        })();
-    }, [ready, pageLoading, pressed, rotate, isTouchDevice]);
+            const me = ++run.current;
+            turn.current?.stop();
+            // a quarter turn looks the same but moves the logo's ball to another corner: back to 0 once settled
+            turn.current = animate(rotate, Math.round(rotate.get() / 90) * 90, { duration: 0.25, ease: 'easeOut' });
+            turn.current.then(() => { if (run.current === me) rotate.set(0); });
+        }
+    }, [busy, rotate, isTouchDevice]);
 
     const [isClicked, setIsClicked] = useState(false);
     useEffect(() => {
