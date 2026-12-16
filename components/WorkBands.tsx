@@ -355,6 +355,11 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
       ? [films && `${films} film${films > 1 ? 's' : ''}`, pics && `${pics} picture${pics > 1 ? 's' : ''}`]
       : [films && `${films} film`, pics && `${pics} görsel`]).filter(Boolean).join(' · ');
     const casePage = p.id in CASE_MEDIA;
+    const caseLink = (
+      <button data-nav onClick={e => { e.stopPropagation(); navigate(`/works/${p.id}`); }} className="shrink-0 hover:opacity-60 transition-opacity">
+        {en ? 'Case study →' : 'Vaka çalışması →'}
+      </button>
+    );
     return (
       <div ref={el => { textRefs.current[col] = el; }} className="absolute top-0 left-0 h-full" style={{ width: L.textW }}>
         <div className="h-full flex gap-6" style={{ ...FADE, padding: L.pad }}>
@@ -366,7 +371,13 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
               </p>
               <h2 className="text-2xl md:text-[1.9rem] font-bold tracking-tight leading-[1.02]">{p.title}</h2>
             </div>
-            <p className={`${MONO} ${muted} truncate`}>{p.year} · {p.client}<span className="md:hidden"> · {scope}</span></p>
+            <div className="space-y-1.5">
+              <p className={`${MONO} ${muted} truncate`}>{p.year} · {p.client}</p>
+              <p className={`${MONO} md:hidden flex items-center justify-between gap-3`}>
+                <span className="font-bold truncate">{scope}</span>
+                {casePage && caseLink}
+              </p>
+            </div>
           </div>
           <div className="hidden md:flex flex-col justify-between min-w-0 flex-1">
             <p className="text-[13px] leading-relaxed text-madde-black/80 dark:text-white/75 line-clamp-3">{p.description[language]}</p>
@@ -374,11 +385,7 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
               <p className={`${MONO} ${muted} truncate`}>{p.services.join(' / ')}</p>
               <p className={`${MONO} flex items-center justify-between gap-4`}>
                 <span className="font-bold">{scope}</span>
-                {casePage && (
-                  <button data-nav onClick={e => { e.stopPropagation(); navigate(`/works/${p.id}`); }} className="hover:opacity-60 transition-opacity">
-                    {en ? 'Case study →' : 'Vaka çalışması →'}
-                  </button>
-                )}
+                {casePage && caseLink}
               </p>
             </div>
           </div>
