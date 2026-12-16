@@ -34,9 +34,9 @@ interface Props {
 const RGB = ['#2430FF', '#FF2020', '#1EE4FF', '#FFE620'];   // the light study's colour slivers
 const BANDS = [0.47, 0.24];                                   // top and middle band heights (shares); the bottom takes the rest
 const LEAD = [-0.2, 0, 0.15];                                 // how far each band runs ahead (−) or lags between two works
-const DWELL = 0.7;                                            // 0: moving from work to work is even; 1: it stops still at each
-const PACE = 1.15;                                            // page scrolled per pixel the bands move, from work to work
-const READ = 0.75;                                            // … and along a work
+const PACE = 1.15;                                            // page scrolled per pixel the bands move, from work to work (on average)
+const READ = 0.75;                                            // … and along a long work
+const REST = 0.3;                                             // how slow the bands are, against that average, where a work rests
 const GIVE = 0.14;                                            // how long the bands take to catch up with the scroll (s)
 const INSET = 12, GAP = 12;                                   // around and between a work's films and pictures
 const EASE = [0.65, 0, 0.35, 1] as const;
@@ -77,7 +77,12 @@ const CASE_MEDIA: Record<string, { src: string; poster?: string }[]> = {
 
 const c01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const smooth = (x: number) => { x = c01(x); return x * x * (3 - 2 * x); };
-const dwell = (u: number) => u - (DWELL * Math.sin(2 * Math.PI * u)) / (2 * Math.PI);
+// progress along one stretch between two stops (0…1), leaving at speed m0 and arriving at m1, where 1 is the
+// stretch's average: a cubic, so the speed runs on from one stretch into the next without a jolt
+const ease = (t: number, m0: number, m1: number) => {
+  const t2 = t * t, t3 = t2 * t;
+  return (t3 - 2 * t2 + t) * m0 + (3 * t2 - 2 * t3) + (t3 - t2) * m1;
+};
 const two = (n: number) => String(n).padStart(2, '0');
 
 // a word in the light study's face: each letter as an SVG path (unit = cap height, y down)
@@ -123,7 +128,7 @@ interface Placed { m: Media; i: number; band: 0 | 2; x: number; w: number }
 interface Layout {
   vw: number; top: number; rail: number; a: number; b: number; c: number; pad: number; cap: number; textW: number;
   widths: number[]; lefts: number[]; works: Placed[][];
-  stops: { x: number; col: number }[]; lens: number[]; at: number[]; total: number; first: number[]; lastOf: number[];
+  stops: { x: number; col: number }[]; vel: number[]; lens: number[]; at: number[]; total: number; first: number[]; lastOf: number[];
 }
 
 // a work's look as it comes to the middle (f: 0 away, 1 there), driven by --f on its cells
@@ -154,7 +159,8 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
   const [L, setL] = useState<Layout | null>(null);
   const [active, setActive] = useState(0);          // the column in the middle: 0 the part's name, 1… the works, last the way on
   const [leaving, setLeaving] = useState(false);
-  const [view, setView] = useState<{ col: number; i: number } | null>(null);   // a film or picture open on its own
+  // a film or picture open on its own: which work, which one now, and the frame it was opened from
+  const [view, setView] = useState<{ col: number; i: number; from: DOMRect } | null>(null);
   const viewing = useRef(false);
   viewing.current = !!view;
 
@@ -206,11 +212,17 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
       });
       stops.push({ x: -lefts[last], col: last });
       for (let i = 1; i < stops.length; i++) stops[i].x = Math.min(stops[i].x, stops[i - 1].x - 1);
-      const lens = stops.slice(1).map((s, i) => (stops[i].x - s.x) * (s.col === stops[i].col ? READ : PACE));
+      // the bands' speed at each stop (pixels moved per pixel scrolled): slow where the name, a short work or the way
+      // on rests; reading speed where a long work begins or ends, so moving on from it into the next one never brakes
+      const vel = stops.map((s, i) => (stops[i - 1]?.col === s.col || stops[i + 1]?.col === s.col ? 1 / READ : REST / PACE));
+      const lens = stops.slice(1).map((s, i) => {
+        const d = stops[i].x - s.x;
+        return s.col === stops[i].col ? d * READ : d / Math.max(1 / PACE, 0.55 * (vel[i] + vel[i + 1]));
+      });
       const at = [0]; lens.forEach(l => at.push(at[at.length - 1] + l));
       const first: number[] = [], lastOf: number[] = [];
       stops.forEach((s, i) => { if (first[s.col] === undefined) first[s.col] = i; lastOf[s.col] = i; });
-      setL({ vw, top, rail, a, b, c, pad, cap, textW, widths, lefts, works, stops, lens, at, total: at[at.length - 1], first, lastOf });
+      setL({ vw, top, rail, a, b, c, pad, cap, textW, widths, lefts, works, stops, vel, lens, at, total: at[at.length - 1], first, lastOf });
     };
     measure();
     window.addEventListener('resize', measure);
@@ -228,13 +240,13 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
       return root ? Math.min(L.total, Math.max(0, -root.getBoundingClientRect().top)) : 0;
     };
     const draw = (p: number) => {
-      const { vw, stops, lens, at, lefts, widths } = L;
+      const { vw, stops, vel, lens, at, lefts, widths } = L;
       let j = 0;
       while (j < lens.length - 1 && at[j + 1] < p) j++;
       const u = c01((p - at[j]) / lens[j]);
       const along = stops[j].col === stops[j + 1].col;
-      const e = reduce || along ? u : dwell(u);
-      const d = stops[j].x - stops[j + 1].x;
+      const d = stops[j].x - stops[j + 1].x, avg = d / lens[j];
+      const e = reduce ? u : ease(u, vel[j] / avg, vel[j + 1] / avg);
       const x = stops[j].x - d * e;
       // between two works the bands part; along a work, and onto the way on, they stay together
       const bend = reduce || along || j === lens.length - 1 ? 0 : Math.sin(Math.PI * e) * Math.min(d, vw * 0.6);
@@ -405,18 +417,22 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
         <p className={`text-[13px] leading-relaxed ${muted} line-clamp-4`}>{p.challenge[language]}</p>
       </div>
     ) : null;
+    // a picture or film comes up softly once it has loaded, instead of appearing all at once
+    const loaded = (e: React.SyntheticEvent<HTMLElement>) => { const box = e.currentTarget.parentElement; if (box) box.style.opacity = '1'; };
     return row.map(({ m, i, x, w }) => (
-      <button key={m.src} type="button" onClick={e => { e.stopPropagation(); setView({ col, i }); }}
+      <button key={m.src} type="button" onClick={e => { e.stopPropagation(); setView({ col, i, from: e.currentTarget.getBoundingClientRect() }); }}
         className="group/m absolute overflow-hidden bg-madde-black/5 dark:bg-white/5"
         style={{ left: x, top: INSET, width: w, height: h }}
         aria-label={`${p.title} — ${m.film ? 'film' : (en ? 'picture' : 'görsel')} ${i + 1}`}>
-        {m.film ? (
-          <video ref={v => { filmRefs.current[`${col}:${i}`] = v; }} src={m.src} poster={m.poster}
-            muted loop playsInline preload={reduce ? 'metadata' : 'none'} style={IMG}
-            className="absolute inset-0 w-full h-full object-cover" />
-        ) : (
-          <img src={m.src} alt="" loading="lazy" decoding="async" style={IMG} className="absolute inset-0 w-full h-full object-cover" />
-        )}
+        <span className="absolute inset-0 transition-opacity duration-700 ease-out" style={{ opacity: m.poster || reduce ? 1 : 0 }}>
+          {m.film ? (
+            <video ref={v => { filmRefs.current[`${col}:${i}`] = v; }} src={m.src} poster={m.poster} onLoadedData={loaded}
+              muted loop playsInline preload={reduce ? 'metadata' : 'none'} style={IMG}
+              className="absolute inset-0 w-full h-full object-cover" />
+          ) : (
+            <img src={m.src} alt="" loading="lazy" decoding="async" onLoad={loaded} style={IMG} className="absolute inset-0 w-full h-full object-cover" />
+          )}
+        </span>
         {m.film && (
           <span className="absolute left-2 bottom-2 w-5 h-5 grid place-items-center bg-madde-black/70 text-white">
             <svg viewBox="0 0 8 8" className="w-2 h-2" aria-hidden><path d="M1.5 0.8 7 4 1.5 7.2Z" fill="currentColor" /></svg>
@@ -504,12 +520,11 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
         )}
       </div>
 
-      <AnimatePresence>
-        {view && (
-          <Viewer key="view" title={projects[view.col - 1].title} media={media[view.col - 1]} index={view.i} en={en}
-            onIndex={i => setView({ col: view.col, i })} onClose={() => setView(null)} />
-        )}
-      </AnimatePresence>
+      {view && (
+        <Viewer key={view.col} title={projects[view.col - 1].title} media={media[view.col - 1]} index={view.i}
+          from={view.from} en={en} reduce={reduce}
+          onIndex={i => setView({ ...view, i })} onClose={() => setView(null)} />
+      )}
     </div>
   );
 };
@@ -644,21 +659,62 @@ const NextPanel: React.FC<{
   );
 };
 
-// A work's film or picture on its own, over the whole page: films with sound and their controls. The arrows and
-// the arrow keys go through the work's other films and pictures; Esc, the close button or the dark around closes it.
-const Viewer: React.FC<{ title: string; media: Media[]; index: number; en: boolean; onIndex: (i: number) => void; onClose: () => void }> = ({ title, media, index, en, onIndex, onClose }) => {
+// A work's film or picture on its own, over the whole page: films with sound and their controls. It grows out of
+// its frame in the bands while the page darkens around it, and shrinks back into that frame on closing. The arrows
+// and the arrow keys go through the work's other films and pictures; Esc, the close button or the dark around closes it.
+const Viewer: React.FC<{
+  title: string; media: Media[]; index: number; from: DOMRect; en: boolean; reduce: boolean;
+  onIndex: (i: number) => void; onClose: () => void;
+}> = ({ title, media, index, from, en, reduce, onIndex, onClose }) => {
   const m = media[index], n = media.length;
-  const step = (d: number) => onIndex((index + d + n) % n);
+  const [scope, animate] = useAnimate<HTMLDivElement>();
+  const first = useRef(index).current;            // the one it was opened on, which can go back to its frame
+  const home = useRef<DOMRect | null>(null);      // where that one sits when open
+  const closing = useRef(false);
   const closeRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
+  const step = (d: number) => { if (!closing.current) onIndex((index + d + n) % n); };
+  const parts = () => {
+    const root = scope.current;
+    return { el: root?.querySelector<HTMLElement>('[data-media]'), bg: root?.querySelector('[data-bg]'), bar: root?.querySelector('[data-bar]') };
+  };
+  const flip = (to: DOMRect) => ({ x: from.left - to.left, y: from.top - to.top, scale: from.width / to.width });
+
+  useLayoutEffect(() => {
     const html = document.documentElement, was = html.style.overflow;
     html.style.overflow = 'hidden';
     closeRef.current?.focus({ preventScroll: true });
+    const { el, bg, bar } = parts();
+    if (el && bg && bar) {
+      if (reduce) { animate(bg, { opacity: 1 }, { duration: 0.2 }); animate(bar, { opacity: 1 }, { duration: 0.2 }); }
+      else {
+        el.style.transform = 'none';
+        const to = el.getBoundingClientRect(), f = flip(to);
+        home.current = to;
+        el.style.transformOrigin = '0 0';
+        el.style.transform = `translate(${f.x}px, ${f.y}px) scale(${f.scale})`;   // in its frame before the first paint
+        animate(el, { x: [f.x, 0], y: [f.y, 0], scale: [f.scale, 1] }, { duration: 0.6, ease: EASE });
+        animate(bg, { opacity: [0, 1] }, { duration: 0.45, ease: 'easeOut' });
+        animate(bar, { opacity: [0, 1] }, { duration: 0.3, delay: 0.3 });
+      }
+    }
     return () => { html.style.overflow = was; };
   }, []);
+
+  const close = () => {
+    if (closing.current) return;
+    closing.current = true;
+    const { el, bg, bar } = parts();
+    if (!el || !bg || !bar) { onClose(); return; }
+    el.querySelector('video')?.pause();
+    if (!reduce && index === first && home.current) animate(el, flip(home.current), { duration: 0.5, ease: EASE });
+    else animate(el, { opacity: 0 }, { duration: 0.2 });
+    animate(bar, { opacity: 0 }, { duration: 0.15 });
+    animate(bg, { opacity: 0 }, { duration: reduce ? 0.15 : 0.5, ease: 'easeIn' }).then(onClose);
+  };
+
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') close();
       else if (e.key === 'ArrowRight' && n > 1) step(1);
       else if (e.key === 'ArrowLeft' && n > 1) step(-1);
       else return;
@@ -667,6 +723,7 @@ const Viewer: React.FC<{ title: string; media: Media[]; index: number; en: boole
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   });
+
   const size: React.CSSProperties = { aspectRatio: String(m.ar), width: `min(100%, calc((100svh - 8rem) * ${m.ar}))` };
   const arrow = (d: number) => (
     <button onClick={() => step(d)} aria-label={d < 0 ? (en ? 'Previous' : 'Önceki') : (en ? 'Next' : 'Sonraki')} className="p-2 hover:opacity-60 transition-opacity">
@@ -674,31 +731,35 @@ const Viewer: React.FC<{ title: string; media: Media[]; index: number; en: boole
     </button>
   );
   return createPortal(
-    <motion.div className="fixed inset-0 z-[9000] bg-[#0e0e0e] text-white flex flex-col" role="dialog" aria-modal aria-label={title}
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
-      <div className={`${MONO} shrink-0 h-16 px-5 md:px-8 flex items-center justify-between gap-6`}>
+    <div ref={scope} className="fixed inset-0 z-[9000] text-white flex flex-col" role="dialog" aria-modal aria-label={title}>
+      <div data-bg className="absolute inset-0 bg-[#0e0e0e]" style={{ opacity: 0 }} onClick={close} />
+      <div data-bar className={`${MONO} relative shrink-0 h-16 px-5 md:px-8 flex items-center justify-between gap-6`} style={{ opacity: 0 }}>
         <span className="truncate"><span className="font-bold">{title}</span><span className="text-white/50"> — {m.film ? 'Film' : (en ? 'Picture' : 'Görsel')}</span></span>
         <div className="flex items-center gap-2 md:gap-4 shrink-0">
           {n > 1 && arrow(-1)}
           <span className="tabular-nums">{two(index + 1)}<span className="text-white/50"> / {two(n)}</span></span>
           {n > 1 && arrow(1)}
-          <button ref={closeRef} onClick={onClose} className="ml-2 md:ml-6 flex items-center gap-2 hover:opacity-60 transition-opacity outline-none">
+          <button ref={closeRef} onClick={close} className="ml-2 md:ml-6 flex items-center gap-2 hover:opacity-60 transition-opacity outline-none">
             {en ? 'Close' : 'Kapat'}
             <svg viewBox="0 0 10 10" className="w-2.5 h-2.5" aria-hidden><path d="M1 1l8 8M9 1 1 9" stroke="currentColor" strokeWidth="1.5" /></svg>
           </button>
         </div>
       </div>
-      <div className="flex-1 min-h-0 flex items-center justify-center px-5 md:px-16 pb-10" onClick={onClose}>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={m.src} className="max-w-full" style={size} onClick={e => e.stopPropagation()}
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
-            {m.film
-              ? <video src={m.src} poster={m.poster} controls autoPlay loop playsInline className="block w-full h-full bg-black" />
-              : <img src={m.src} alt="" className="block w-full h-full object-contain" />}
-          </motion.div>
-        </AnimatePresence>
+      <div className="relative flex-1 min-h-0 px-5 md:px-16 pb-10 pointer-events-none">
+        <div className="relative w-full h-full">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={m.src} className="absolute inset-0 flex items-center justify-center"
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+              <div data-media className="max-w-full pointer-events-auto" style={size}>
+                {m.film
+                  ? <video src={m.src} poster={m.poster} controls autoPlay loop playsInline className="block w-full h-full bg-black" />
+                  : <img src={m.src} alt="" className="block w-full h-full object-contain" />}
+              </div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
       </div>
-    </motion.div>,
+    </div>,
     document.body,
   );
 };
