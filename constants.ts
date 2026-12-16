@@ -5953,6 +5953,29 @@ Delivery: 30 fps, 15 seconds (450 frames), H.264 mp4, one continuous file per sc
         }
       },
       {
+        kind: 'text',
+        content: {
+          [Language.TR]: `Aynı işte üçüncü bir ekran vardı: çatıdaki köşe ekranın hemen altında, cepheye düz asılı dikey bir LED. 1152 × 4608 piksel, yani 5,76 × 23,04 metre. Köşe olmadığı için warp da yok; render ekranın kendisi oluyor ve 1:1 piksel olarak teslim ediliyor.
+
+Düz bir yüzeyde taşma hissi kıvrımdan gelmiyor. Onu yine sahte çerçeve kuruyor: çerçeve LED ölçüsünde, ayrı bir katman olarak çiziliyor ve zemin iki yanından dışarı taşıyor.
+
+İzleyici ekrana aşağıdan bakıyor. Kamerayı yukarı eğseydik dikey çizgiler birbirine yaklaşır, 23 metrelik yüzey yukarı doğru daralırdı. Bunun yerine kamera düz bakıyor ve kadrajı lens kaydırmasıyla yukarı alıyoruz. Sensör de ekranla aynı oranda, 1:4.
+
+Sahne aynı, dizilim değişiyor. Yatayda yana yayılan katmanlar burada üst üste geliyor: üstte gökyüzü, ortada dağ ve yol, altta yamaç. Yatay için kurulan bazı öğeler dikeye taşınamadı. Sabit bir yükseklik bandında yağan kar, 23 metrelik yüzeyde tek bir şerit gibi kaldı; dikeyde üç katmana böldük.
+
+Teslim: 30 fps, 15 saniye (450 kare), H.264 mp4, tek parça dosya.`,
+          [Language.EN]: `The same project had a third screen: a vertical LED hung flat on the façade, directly below the corner screen on the roof. 1152 × 4608 pixels, or 5.76 × 23.04 metres. With no corner there is no warp; the render is the screen itself and is delivered pixel for pixel.
+
+On a flat surface the sense of breaking out does not come from a fold. The false frame builds it again: the frame is drawn at LED size as a separate layer, and the ground steps out past it on both sides.
+
+The viewer looks up at the screen. Tilting the camera up would make the verticals converge and the 23-metre surface would taper towards the top. Instead the camera looks straight ahead and we raise the framing with a lens shift. The sensor matches the screen's ratio, 1:4.
+
+The scene stays the same; the arrangement changes. Layers that spread sideways on the horizontal screens stack on top of each other here: sky at the top, mountain and path in the middle, the slope at the bottom. Some elements built for the horizontal screens did not carry over. Snow falling in a fixed height band read as a single strip across 23 metres, so on the vertical screen we split it into three layers.
+
+Delivery: 30 fps, 15 seconds (450 frames), H.264 mp4, one continuous file.`
+        }
+      },
+      {
         kind: 'credits',
         content: {
           [Language.TR]: `Anamorfik kurulum ve teknik çizimler: Nebil Erşan Elcenabi`,
@@ -6026,8 +6049,8 @@ The choice of typography to support this strong and characteristic structure was
       {
         kind: 'credits',
         content: {
-          [Language.TR]: `Tasarım: Mehmet Sait Özer, Doruk Teker, Nebil Erşan Elcenabi\nFikir: Mehmet Sait Özer, Nebil Erşan Elcenabi`,
-          [Language.EN]: `Design: Mehmet Sait Özer, Doruk Teker, Nebil Erşan Elcenabi\nConcept: Mehmet Sait Özer, Nebil Erşan Elcenabi`
+          [Language.TR]: `Tasarım: Mehmet Sait Özer, Doruk Teker, Nebil Erşan Elcenabi, Yusuf İhlamur\nFikir: Mehmet Sait Özer, Nebil Erşan Elcenabi`,
+          [Language.EN]: `Design: Mehmet Sait Özer, Doruk Teker, Nebil Erşan Elcenabi, Yusuf İhlamur\nConcept: Mehmet Sait Özer, Nebil Erşan Elcenabi`
         }
       }
     ]
