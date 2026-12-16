@@ -291,8 +291,8 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
         ctx.restore();
       });
 
-      // the middle ground: rings spread slowly out from the sun, each a pair of hairlines, across rays and gaps
-      // alike (light over the dark, dark over the light), behind the words. A hover sends one more out, quickly.
+      // the middle ground: rings spread slowly out from the sun, each a pair of plain hairlines in the page's light
+      // colour, seen only in the dark gaps (the rays and the words cover them). A hover sends one more out, quickly.
       const LW = Math.log(Lmax / R0), wv = c01((t - 0.9) / 1.2) * (1 - ex(0));
       const waves: { r: number; a: number }[] = [];
       if (wv > 0) {
@@ -304,8 +304,8 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
         const pu = (t - kick) / 1.8;
         if (!reduce && lastHover >= 0 && pu > 0 && pu < 1) waves.push({ r: R0 + (Lmax - R0) * outC(pu) * 0.8, a: wv * (1 - pu) });
       }
-      const ringLines = (col: string, k: number) => {
-        ctx.strokeStyle = col;
+      const ringLines = (k: number) => {
+        ctx.strokeStyle = fg;
         for (const w of waves) {
           if (w.a <= 0.01) continue;
           ctx.globalAlpha = w.a * k; ctx.lineWidth = 1.5;
@@ -315,7 +315,7 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
         }
         ctx.globalAlpha = 1;
       };
-      ringLines(fg, L.dark ? 0.42 : 0.5);                              // in the gaps (the rays cover the rest)
+      ringLines(L.dark ? 0.42 : 0.5);
 
       for (const ly of LAYERS) {
         ctx.fillStyle = ly.col || fg;
@@ -327,7 +327,6 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
           ctx.arc(cx, cy, R0, a0, a1); ctx.arc(cx, cy, R0 + ry.len, a1, a0, true); ctx.closePath();
         }
         ctx.fill();
-        if (!ly.k && waves.length) { ctx.save(); ctx.clip(); ringLines(bg, 0.8); ctx.restore(); }   // over the rays
         cor.forEach((_, ci) => {
           // a word away from the pointer fades back: its colours go, its body turns grey (opaque, so no colour shows through)
           const dv = dimT[ci].v(t);
