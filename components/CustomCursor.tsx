@@ -4,70 +4,85 @@ import { useLocation } from 'react-router-dom';
 import { useApp } from '../contexts/AppContext';
 import { useIntroReady } from './IntroContext';
 
-// what the cursor treats as clickable: links, buttons and controls, anything styled as clickable (cursor-pointer,
-// zoom), or marked data-cursor="link". The nearest match wins, so a part inside that opts out (cursor-default,
+// The cursor is Madde's square. It has three states, and only one shows at a time:
+// - at rest: the plain square;
+// - over something clickable: the Madde logo, the square a little larger with the logo's ball open in its lower
+//   left corner (a third of the side, touching both edges, as in the logo);
+// - while a page loads: the plain square again, turning in eased quarter turns with a short rest between them.
+//   The ball closes before the turning starts and opens again only once the square stands upright, so it is
+//   never carried round to another corner.
+
+// what counts as clickable: links, buttons and controls, anything styled as clickable (cursor-pointer, zoom),
+// or marked data-cursor="link". The nearest match wins, so a part inside that opts out (cursor-default,
 // data-cursor="none", a disabled button) stays a plain square.
 const NOT_CLICKABLE = 'button:disabled, [aria-disabled="true"], [class*="cursor-default"], [class*="cursor-not-allowed"], [data-cursor="none"]';
 const CLICKABLE = 'a, button, [role="button"], [role="link"], [role="tab"], [role="slider"], [role="checkbox"], label, select, summary, ' +
     'input[type="checkbox"], input[type="radio"], input[type="range"], input[type="submit"], input[type="button"], ' +
     '[class*="cursor-pointer"], [class*="cursor-zoom"], [class*="cursor-ew-resize"], [class*="cursor-col-resize"], [data-cursor="link"], ' +
     NOT_CLICKABLE;
+const isClickable = (el: Element | null) => {
+    if (!el) return false;
+    if ((el as HTMLElement).style?.cursor === 'pointer') return true;   // a canvas that says so itself (the Works light)
+    const hit = el.closest(CLICKABLE);
+    return !!hit && !hit.matches(NOT_CLICKABLE);
+};
+
+const QUARTER = { duration: 0.9, ease: [0.65, 0, 0.35, 1] as const };   // one quarter turn
+const REST = 200;                                                           // ms between turns
+const SNAP = { duration: 0.18, ease: 'easeOut' as const };                  // size and ball
 
 export const CustomCursor: React.FC = () => {
     const { darkMode } = useApp();
-    const cursorX = useMotionValue(-100);
-    const cursorY = useMotionValue(-100);
-
-    // Raw position stored in a ref — updated on every mousemove event
-    // (not capped by rAF, but also not tied to render cycle)
-    const mousePos = useRef({ x: -100, y: -100 });
-    const rafId = useRef<number>(0);
-
-    // over something that can be clicked the square turns into the Madde logo: it grows a little and the
-    // logo's ball opens in its lower left corner. Checked on pointer movement, set only when it changes.
-    const [onLink, setOnLink] = useState(false);
-    const onLinkRef = useRef(false);
-
-    // Detect touch/mobile — coarse pointer means no custom cursor
-    const isTouchDevice = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
-
-    useEffect(() => {
-        if (isTouchDevice) return;
-
-        const onMouseMove = (e: MouseEvent) => {
-            mousePos.current = { x: e.clientX, y: e.clientY };
-            const el = e.target as HTMLElement | null;
-            const hit = el?.closest?.(CLICKABLE);
-            const link = !!hit && !hit.matches(NOT_CLICKABLE) || el?.style?.cursor === 'pointer';
-            if (link !== onLinkRef.current) { onLinkRef.current = link; setOnLink(link); }
-        };
-        window.addEventListener('mousemove', onMouseMove);
-
-        // rAF loop — syncs motion values to display refresh rate (144Hz, 120Hz, 60Hz, etc.)
-        const loop = () => {
-            cursorX.set(mousePos.current.x);
-            cursorY.set(mousePos.current.y);
-            rafId.current = requestAnimationFrame(loop);
-        };
-        rafId.current = requestAnimationFrame(loop);
-
-        return () => {
-            window.removeEventListener('mousemove', onMouseMove);
-            cancelAnimationFrame(rafId.current);
-        };
-    }, [cursorX, cursorY, isTouchDevice]);
-
-    // while a page loads the square turns gently: a quarter turn that eases in and out, a short rest, again.
-    // Loading: the opening loader on the first visit, and after moving to another page until the page has
-    // faded in and the pictures in view have arrived (at most 4 s).
     const ready = useIntroReady();
     const { pathname } = useLocation();
+    const isTouchDevice = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;   // no cursor to draw
+
+    const x = useMotionValue(-100), y = useMotionValue(-100), rotate = useMotionValue(0);
+    const last = useRef({ x: -100, y: -100 });
+    const [seen, setSeen] = useState(false);          // hidden until the pointer first moves, and while it is off the page
+    const [onLink, setOnLink] = useState(false);
+    const onLinkRef = useRef(false);
+    const setLink = (v: boolean) => { if (v !== onLinkRef.current) { onLinkRef.current = v; setOnLink(v); } };
+    const [down, setDown] = useState(false);
+
+    // pointer: the position goes straight to the motion values (drawn once per frame, only when it moved), and
+    // whether what is under it can be clicked is set only when that changes
+    useEffect(() => {
+        if (isTouchDevice) return;
+        const move = (e: MouseEvent) => {
+            x.set(e.clientX); y.set(e.clientY);
+            last.current.x = e.clientX; last.current.y = e.clientY;
+            setLink(isClickable(e.target as Element));
+            setSeen(true);
+        };
+        const leave = () => setSeen(false);
+        window.addEventListener('mousemove', move, { passive: true });
+        document.documentElement.addEventListener('mouseleave', leave);
+        return () => {
+            window.removeEventListener('mousemove', move);
+            document.documentElement.removeEventListener('mouseleave', leave);
+        };
+    }, [isTouchDevice, x, y]);
+
+    // loading: the opening loader on a first visit; a press on something clickable (the turn starts right then,
+    // and a press that leads nowhere lets go 0.3 s after the button comes up); and after moving to another page,
+    // until it has faded in and the pictures in view have arrived (at most 4 s)
+    const [pressed, setPressed] = useState(false);
+    useEffect(() => {
+        if (isTouchDevice) return;
+        let release = 0;
+        const press = () => { setDown(true); if (onLinkRef.current) { clearTimeout(release); setPressed(true); } };
+        const lift = () => { setDown(false); clearTimeout(release); release = window.setTimeout(() => setPressed(false), 300); };
+        window.addEventListener('mousedown', press);
+        window.addEventListener('mouseup', lift);
+        return () => { window.removeEventListener('mousedown', press); window.removeEventListener('mouseup', lift); clearTimeout(release); };
+    }, [isTouchDevice]);
+
     const [pageLoading, setPageLoading] = useState(false);
     const firstPath = useRef(true);
     useEffect(() => {
         if (firstPath.current) { firstPath.current = false; return; }
         setPageLoading(true);
-        onLinkRef.current = false; setOnLink(false);                 // the link it was on is gone with the old page
         const t0 = performance.now();
         let id = 0;
         const check = () => {
@@ -82,75 +97,68 @@ export const CustomCursor: React.FC = () => {
         return () => clearTimeout(id);
     }, [pathname]);
 
-    const rotate = useMotionValue(0);
-    // the turn starts the moment a link is pressed, not when the next page appears; a press that leads nowhere
-    // (a button on the same page) stops at once. The moment the page is there the turning stops: the square
-    // settles on the nearest quarter (a short ease, never another turn) and stands upright again.
-    const [pressed, setPressed] = useState(false);
+    // turning. `spinning` is true from the first turn until the square stands upright again; the ball and the
+    // larger size wait for it. When loading ends the turn in progress does not run on: the square eases to the
+    // nearer quarter (back if the turn has hardly begun, on if it is under way), then counts as upright again,
+    // which a square at a quarter turn already looks like.
     const busy = !ready || pageLoading || pressed;
-    const run = useRef(0);                                   // which turning is current; a new one or a stop ends the old
-    const turn = useRef<ReturnType<typeof animate> | null>(null);
-    const turning = useRef(false);
+    const [spinning, setSpinning] = useState(false);
+    const run = useRef(0), turn = useRef<ReturnType<typeof animate> | null>(null), turning = useRef(false);
     useEffect(() => {
         if (isTouchDevice || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         if (busy) {
             if (turning.current) return;
             turning.current = true;
+            setSpinning(true);
             const me = ++run.current;
             (async () => {
                 while (run.current === me) {
-                    turn.current = animate(rotate, rotate.get() + 90, { duration: 0.9, ease: [0.65, 0, 0.35, 1] });
+                    turn.current = animate(rotate, rotate.get() + 90, QUARTER);
                     await turn.current;
                     if (run.current !== me) return;
-                    await new Promise(r => setTimeout(r, 200));
+                    await new Promise(r => setTimeout(r, REST));
                 }
             })();
-        } else if (turning.current) {
-            turning.current = false;
-            const me = ++run.current;
-            turn.current?.stop();
-            // a quarter turn looks the same but moves the logo's ball to another corner: back to 0 once settled
-            turn.current = animate(rotate, Math.round(rotate.get() / 90) * 90, { duration: 0.25, ease: 'easeOut' });
-            turn.current.then(() => { if (run.current === me) rotate.set(0); });
+            return;
         }
+        if (!turning.current) return;
+        turning.current = false;
+        const me = ++run.current;
+        turn.current?.stop();
+        const r = rotate.get(), from = Math.floor(r / 90) * 90, into = (r - from) / 90;
+        const to = into < 0.25 ? from : from + 90;
+        turn.current = animate(rotate, to, { duration: 0.12 + 0.3 * Math.abs(to - r) / 90, ease: 'easeOut' });
+        turn.current.then(() => {
+            if (run.current !== me) return;
+            rotate.set(0);
+            setSpinning(false);
+            // what is under the pointer now, on the page that has just come in
+            const { x: px, y: py } = last.current;
+            setLink(isClickable(document.elementFromPoint(px, py)));
+        });
     }, [busy, rotate, isTouchDevice]);
-
-    const [isClicked, setIsClicked] = useState(false);
-    useEffect(() => {
-        if (isTouchDevice) return;
-        let release = 0;
-        const mouseDown = () => { setIsClicked(true); if (onLinkRef.current) { clearTimeout(release); setPressed(true); } };
-        const mouseUp = () => { setIsClicked(false); release = window.setTimeout(() => setPressed(false), 300); };
-        window.addEventListener('mousedown', mouseDown);
-        window.addEventListener('mouseup', mouseUp);
-        return () => {
-            window.removeEventListener('mousedown', mouseDown);
-            window.removeEventListener('mouseup', mouseUp);
-            clearTimeout(release);
-        };
-    }, [isTouchDevice]);
 
     if (isTouchDevice) return null;
 
+    const logo = onLink && !spinning;
     return (
         <>
-            <style>{`
-        * {
-          cursor: none !important;
-        }
-      `}</style>
+            <style>{`* { cursor: none !important; }`}</style>
             <motion.div
-                className={`fixed top-0 left-0 w-4 h-4 pointer-events-none z-[9999] origin-center -ml-2 -mt-2 border ${darkMode ? 'bg-white border-black' : 'bg-black border-white'
-                    }`}
-                style={{ x: cursorX, y: cursorY, rotate }}
-                animate={{ scale: (onLink ? 1.35 : 1) * (isClicked ? 0.8 : 1) }}
-                transition={{ duration: 0.18, ease: 'easeOut' }}
+                aria-hidden
+                className={`fixed top-0 left-0 w-4 h-4 pointer-events-none z-[9999] -ml-2 -mt-2 border will-change-transform ${darkMode ? 'bg-white border-black' : 'bg-black border-white'}`}
+                style={{ x, y, rotate }}
+                initial={false}
+                animate={{ scale: (logo ? 1.35 : 1) * (down ? 0.85 : 1), opacity: seen ? 1 : 0 }}
+                transition={SNAP}
             >
+                {/* the logo's ball: a third of the side, touching the left and bottom edges (over the hairline border) */}
                 <motion.div
-                    className={`absolute left-0 bottom-0 w-1/3 h-1/3 rounded-full ${darkMode ? 'bg-madde-black' : 'bg-madde-paper'}`}
+                    className={`absolute -left-px -bottom-px rounded-full ${darkMode ? 'bg-madde-black' : 'bg-madde-paper'}`}
+                    style={{ width: 'calc((100% + 2px) / 3)', height: 'calc((100% + 2px) / 3)' }}
                     initial={false}
-                    animate={{ scale: onLink ? 1 : 0 }}
-                    transition={{ duration: 0.18, ease: 'easeOut' }}
+                    animate={{ scale: logo ? 1 : 0 }}
+                    transition={SNAP}
                 />
             </motion.div>
         </>
