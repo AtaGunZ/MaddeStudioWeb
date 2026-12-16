@@ -111,7 +111,9 @@ export const CustomCursor: React.FC = () => {
             turning.current = true;
             setSpinning(true);
             const me = ++run.current;
+            const fold = onLinkRef.current ? SNAP.duration * 1000 + 20 : 0;   // the logo folds back to the square first
             (async () => {
+                if (fold) await new Promise(r => setTimeout(r, fold));
                 while (run.current === me) {
                     turn.current = animate(rotate, rotate.get() + 90, QUARTER);
                     await turn.current;
