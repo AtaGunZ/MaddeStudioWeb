@@ -272,8 +272,8 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
       // behind a hovered word its works flow out along the corridor like frames of film carried by the light:
       // each frame is set along the ray (as the letters are), grows as it moves away from the sun, keeps its picture
       // all the way out, and the strip never restarts, so the next hover shows other works. Near the edge of the page
-      // the last frames come loose like a ribbon: they stretch outwards, ripple across, and their colour splits. All of
-      // it stays inside the corridor; only those last two or three frames are cut into a few bands to ripple.
+      // the last frames come loose like a ribbon: the picture ripples inside its frame and its colour splits. Each
+      // frame keeps its place; only those last two or three are cut into bands to ripple.
       cor.forEach((c, ci) => {
         const hv = hovT[ci].v(t) * (1 - ex(0)), list = shots[c.part];
         if (hv <= 0.01 || !list?.length) return;
@@ -295,16 +295,18 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
           const sx0 = (im.width - sw) / 2, sy0 = (im.height - sh) / 2;
           const v = c01((r + len * 0.5 - (exitR - Z)) / Z), u = v * v * (3 - 2 * v);   // how loose this frame is
           if (u < 0.02) { ctx.drawImage(im, sx0, sy0, sw, sh, r, -h / 2, len, h); continue; }
-          const N = 10, bh = h / N, sbh = sh / N, L2 = len * (1 + 0.5 * u), tn = tints.get(im);
-          const d = 7 * u, ga = ctx.globalAlpha;
+          // the ripple moves the picture inside its own frame (the crop slides, the frame stays put), so nothing
+          // spills onto the next frame or leaves a gap; the colour split is a slide of the crop too
+          const N = 16, bh = h / N, sbh = sh / N, cw = sw * (1 - 0.2 * u), m = sw - cw, ts = sw * 0.025 * u;
+          const tn = u > 0.15 ? tints.get(im) : undefined, ga = ctx.globalAlpha;
           for (let j = 0; j < N; j++) {
-            const yy = -h / 2 + j * bh, w = Math.sin((j + 0.5) / N * Math.PI * 1.7 + tw * 1.3 + k * 0.9);
-            const dx = u * len * 0.16 * w;                                    // the ripple across the frame
-            ctx.drawImage(im, sx0, sy0 + j * sbh, sw, sbh, r + dx, yy, L2, bh + 1);
-            if (tn && u > 0.15) {
-              ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = ga * 0.4 * u;
-              ctx.drawImage(tn[0], sx0, sy0 + j * sbh, sw, sbh, r + dx + d, yy, L2, bh + 1);
-              ctx.drawImage(tn[1], sx0, sy0 + j * sbh, sw, sbh, r + dx - d, yy, L2, bh + 1);
+            const yy = -h / 2 + j * bh, sy = sy0 + j * sbh;
+            const sxj = sx0 + 0.5 * m * (1 + Math.sin((j + 0.5) / N * Math.PI * 1.7 + tw * 1.3 + k * 0.9));
+            ctx.drawImage(im, sxj, sy, cw, sbh, r, yy, len, bh + 0.5);
+            if (tn) {
+              ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = ga * 0.35 * u;
+              ctx.drawImage(tn[0], Math.min(sx0 + m, sxj + ts), sy, cw, sbh, r, yy, len, bh + 0.5);
+              ctx.drawImage(tn[1], Math.max(sx0, sxj - ts), sy, cw, sbh, r, yy, len, bh + 0.5);
               ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = ga;
             }
           }
