@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 
-// Faint outline shapes behind the listing pages (home, Studio, Works, Fragments). The layer runs the
+// Faint outline shapes behind the listing pages (home, Works, Fragments). The layer runs the
 // full length of the page and every stretch of it gets its own shape (rings, a ring within a ring,
 // the logo's square with its dot, arcs, a long diagonal), sized and placed differently, so nothing
 // repeats as the page scrolls. The home hero keeps its original pair of rings at the top.
 // Sits behind everything (z -10, above the page colour); sections must not paint their own background.
 
-const PAGES = new Set(['/', '/studio', '/works', '/fragments']);
+const PAGES = new Set(['/', '/works', '/fragments']);
 const STEP = 900;   // px of page per shape
 
 type Kind = 'ring' | 'double' | 'square' | 'arc' | 'line';

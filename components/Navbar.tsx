@@ -6,7 +6,6 @@ import { TEXTS } from '../constants';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 
 const NAV_ITEMS = [
-  { path: '/studio', labelKey: 'studio' },
   { path: '/works', labelKey: 'works' },
   { path: '/fragments', labelKey: 'fragments' },
 ] as const;

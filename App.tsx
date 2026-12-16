@@ -1,17 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { BackgroundRings } from './components/BackgroundRings';
 import { IntroReady } from './components/IntroContext';
 import { Manifesto } from './components/Manifesto';
-import { Services } from './components/Services';
+import { Disciplines } from './components/Disciplines';
 import { Works } from './components/Works';
 import { Clients } from './components/Clients';
 import { WorksPage } from './components/WorksPage';
 import { ProjectDetail } from './components/ProjectDetail';
 import { FragmentDetail } from './components/FragmentDetail';
-import { Studio } from './components/Studio';
+import { Team } from './components/Team';
 import { Fragments } from './components/Fragments';
 import { Contact } from './components/Contact';
 import { Footer } from './components/Footer';
@@ -35,15 +35,22 @@ function ScrollToTop() {
 function AnimatedRoutes({ language }: { language: Language }) {
   const location = useLocation();
 
+  // the home page is also the studio's page: what it believes (the manifesto, the whole philosophy behind
+  // one line), what it does, what it has made, for whom, and who it is
   const homePage = (
     <div>
       <Hero text={TEXTS.hero.slogan} currentLang={language} />
       <Manifesto language={language} />
-      <Services language={language} />
-      <Clients language={language} />
+      <Disciplines language={language} />
       <Works language={language} />
+      <Clients language={language} />
+      <Team language={language} />
     </div>
   );
+
+  // Studio is part of the home page now: an old link lands on its philosophy. This is answered before the
+  // routes, so the page fade has nothing to hold on to (a redirect inside a fading route keeps firing)
+  if (location.pathname.replace(/\/+$/, '') === '/studio') return <Navigate to="/#studio" replace />;
 
   return (
     <AnimatePresence mode="wait">
@@ -62,7 +69,6 @@ function AnimatedRoutes({ language }: { language: Language }) {
         {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
         <Routes location={location as any}>
           <Route path="/" element={homePage} />
-          <Route path="/studio" element={<Studio language={language} />} />
           <Route path="/works" element={<WorksPage language={language} />} />
           {/* the three parts of the work; static paths rank above /works/:projectId */}
           <Route path="/works/interactive" element={<WorksPage language={language} part="interactive" />} />

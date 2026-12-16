@@ -36,16 +36,6 @@ export const TEXTS = {
       [Language.TR]: "Madde Studio multidisipliner çalışır, aynı yapıdan farklı formlar ortaya çıkarır."
     }
   },
-  services: {
-    title: {
-      [Language.EN]: "What we shape",
-      [Language.TR]: "Biçim Verdiklerimiz"
-    },
-    subtitle: {
-      [Language.EN]: "Different outputs, same substance.",
-      [Language.TR]: "Aynı maddeden, farklı çıktılar."
-    }
-  },
   works: {
     title: {
       [Language.EN]: "Selected Works",
@@ -59,10 +49,6 @@ export const TEXTS = {
     }
   },
   navigation: {
-    studio: {
-      [Language.EN]: "Studio",
-      [Language.TR]: "Stüdyo"
-    },
     works: {
       [Language.EN]: "Works",
       [Language.TR]: "İşler"
@@ -156,21 +142,9 @@ export const TEXTS = {
     }
   },
   studio: {
-    hero: {
-      [Language.EN]: "We formulate ideas into reality.",
-      [Language.TR]: "Fikirleri gerçeğe formüle ediyoruz."
-    },
-    description: {
-      [Language.EN]: "Madde is a multidisciplinary studio operating at the intersection of architecture, digital design, and branding. We strip away the noise to reveal the essence of every project.",
-      [Language.TR]: "Madde; mimari, dijital tasarım ve markalama kesişiminde faaliyet gösteren multidisipliner bir stüdyodur. Her projenin özünü ortaya çıkarmak için gürültüden arındırıyoruz."
-    },
     philosophyTitle: {
       [Language.EN]: "Our Philosophy",
       [Language.TR]: "Felsefemiz"
-    },
-    philosophy: {
-      [Language.EN]: "Matter (Madde) is our namesake and our medium. Whether pixels or concrete, we treat every element with the same respect for physics, light, and purpose.",
-      [Language.TR]: "Madde, ismimiz ve aracımızdır. İster piksel ister beton olsun, her elemente fizik, ışık ve amaca aynı saygıyla yaklaşırız."
     },
     philosophyBlocks: [
       {
@@ -214,15 +188,10 @@ export const TEXTS = {
       [Language.EN]: "All disciplines",
       [Language.TR]: "Tüm disiplinler"
     },
-    partners: {
-      [Language.EN]: "Partners",
-      [Language.TR]: "Ortaklar"
-    },
     team: {
       [Language.EN]: "Team",
       [Language.TR]: "Ekip"
-    },
-    image: "/studio-geo.png"
+    }
   }
 };
 
