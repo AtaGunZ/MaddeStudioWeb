@@ -130,7 +130,7 @@ const Frame: React.FC<{ aspect: string; pos: string; label: string; ringSize: st
     setRipples(r => [...r, { id: base, x, y }, { id: base + 1, x, y }, { id: base + 2, x, y }]);
   }, []);
   return (
-    <section aria-label={label} onClick={onClick} className={`wz-frame ${aspect} ${className ?? ''}`} style={style}>
+    <section aria-label={label} onClick={onClick} data-cursor="link" className={`wz-frame ${aspect} ${className ?? ''}`} style={style}>
       <img loading="lazy" decoding="async" src={IMG} alt="" className="wz-img" style={{ objectPosition: pos }} />
       {children}
       {ripples.map(r => (

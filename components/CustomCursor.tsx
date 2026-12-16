@@ -1,6 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, useMotionValue } from 'framer-motion';
+import { animate, motion, useMotionValue } from 'framer-motion';
+import { useLocation } from 'react-router-dom';
 import { useApp } from '../contexts/AppContext';
+import { useIntroReady } from './IntroContext';
+
+// what the cursor treats as clickable: links, buttons and controls, anything styled as clickable (cursor-pointer,
+// zoom), or marked data-cursor="link". The nearest match wins, so a part inside that opts out (cursor-default,
+// data-cursor="none", a disabled button) stays a plain square.
+const NOT_CLICKABLE = 'button:disabled, [aria-disabled="true"], [class*="cursor-default"], [class*="cursor-not-allowed"], [data-cursor="none"]';
+const CLICKABLE = 'a, button, [role="button"], [role="link"], [role="tab"], [role="slider"], [role="checkbox"], label, select, summary, ' +
+    'input[type="checkbox"], input[type="radio"], input[type="range"], input[type="submit"], input[type="button"], ' +
+    '[class*="cursor-pointer"], [class*="cursor-zoom"], [class*="cursor-ew-resize"], [class*="cursor-col-resize"], [data-cursor="link"], ' +
+    NOT_CLICKABLE;
 
 export const CustomCursor: React.FC = () => {
     const { darkMode } = useApp();
@@ -26,7 +37,8 @@ export const CustomCursor: React.FC = () => {
         const onMouseMove = (e: MouseEvent) => {
             mousePos.current = { x: e.clientX, y: e.clientY };
             const el = e.target as HTMLElement | null;
-            const link = !!el && (!!el.closest?.('a, button, [role="button"], label, select, summary, [data-cursor="link"]') || el.style?.cursor === 'pointer');
+            const hit = el?.closest?.(CLICKABLE);
+            const link = !!hit && !hit.matches(NOT_CLICKABLE) || el?.style?.cursor === 'pointer';
             if (link !== onLinkRef.current) { onLinkRef.current = link; setOnLink(link); }
         };
         window.addEventListener('mousemove', onMouseMove);
@@ -44,6 +56,49 @@ export const CustomCursor: React.FC = () => {
             cancelAnimationFrame(rafId.current);
         };
     }, [cursorX, cursorY, isTouchDevice]);
+
+    // while a page loads the square turns gently: a quarter turn that eases in and out, a short rest, again,
+    // and once the page is there it finishes the turn it is on (a quarter turn leaves the square as it was).
+    // Loading: the opening loader on the first visit, and after moving to another page until the page has
+    // faded in and the pictures in view have arrived (at most 4 s).
+    const ready = useIntroReady();
+    const { pathname } = useLocation();
+    const [pageLoading, setPageLoading] = useState(false);
+    const firstPath = useRef(true);
+    useEffect(() => {
+        if (firstPath.current) { firstPath.current = false; return; }
+        setPageLoading(true);
+        onLinkRef.current = false; setOnLink(false);                 // the link it was on is gone with the old page
+        const t0 = performance.now();
+        let id = 0;
+        const check = () => {
+            const waited = performance.now() - t0;
+            const inView = [...document.querySelectorAll<HTMLImageElement>('main img')].filter(im => {
+                const r = im.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight;
+            });
+            if (waited > 4000 || (waited > 700 && inView.every(im => im.complete))) setPageLoading(false);
+            else id = window.setTimeout(check, 100);
+        };
+        id = window.setTimeout(check, 100);
+        return () => clearTimeout(id);
+    }, [pathname]);
+
+    const rotate = useMotionValue(0);
+    const busy = useRef(false), turning = useRef(false);
+    busy.current = !ready || pageLoading;
+    useEffect(() => {
+        if (isTouchDevice || !busy.current || turning.current) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        turning.current = true;
+        (async () => {
+            while (busy.current) {
+                await animate(rotate, rotate.get() + 90, { duration: 0.9, ease: [0.65, 0, 0.35, 1] });
+                if (!busy.current) break;
+                await new Promise(r => setTimeout(r, 200));
+            }
+            turning.current = false;
+        })();
+    }, [ready, pageLoading, rotate, isTouchDevice]);
 
     const [isClicked, setIsClicked] = useState(false);
     useEffect(() => {
@@ -70,7 +125,7 @@ export const CustomCursor: React.FC = () => {
             <motion.div
                 className={`fixed top-0 left-0 w-4 h-4 pointer-events-none z-[9999] origin-center -ml-2 -mt-2 border ${darkMode ? 'bg-white border-black' : 'bg-black border-white'
                     }`}
-                style={{ x: cursorX, y: cursorY }}
+                style={{ x: cursorX, y: cursorY, rotate }}
                 animate={{ scale: (onLink ? 1.35 : 1) * (isClicked ? 0.8 : 1) }}
                 transition={{ duration: 0.18, ease: 'easeOut' }}
             >
