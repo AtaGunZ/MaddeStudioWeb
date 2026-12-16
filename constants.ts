@@ -36,12 +36,6 @@ export const TEXTS = {
       [Language.TR]: "Madde Studio multidisipliner çalışır, aynı yapıdan farklı formlar ortaya çıkarır."
     }
   },
-  works: {
-    title: {
-      [Language.EN]: "Selected Works",
-      [Language.TR]: "Seçilmiş İşler"
-    }
-  },
   clients: {
     title: {
       [Language.EN]: "Clients",

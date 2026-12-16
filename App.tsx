@@ -6,7 +6,6 @@ import { BackgroundRings } from './components/BackgroundRings';
 import { IntroReady } from './components/IntroContext';
 import { Manifesto } from './components/Manifesto';
 import { Disciplines } from './components/Disciplines';
-import { Works } from './components/Works';
 import { Clients } from './components/Clients';
 import { WorksPage } from './components/WorksPage';
 import { ProjectDetail } from './components/ProjectDetail';
@@ -36,13 +35,12 @@ function AnimatedRoutes({ language }: { language: Language }) {
   const location = useLocation();
 
   // the home page is also the studio's page: what it believes (the manifesto, the whole philosophy behind
-  // one line), what it does, what it has made, for whom, and who it is
+  // one line), what it does, for whom, and who it is (the work itself is on Works)
   const homePage = (
     <div>
       <Hero text={TEXTS.hero.slogan} currentLang={language} />
       <Manifesto language={language} />
       <Disciplines language={language} />
-      <Works language={language} />
       <Clients language={language} />
       <Team language={language} />
     </div>
