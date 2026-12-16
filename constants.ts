@@ -231,7 +231,7 @@ export const SERVICES: Service[] = [
       [Language.EN]: "Idea → Form → Aesthetics",
       [Language.TR]: "Fikir → Form → Estetik"
     },
-    image: "/services/visualization_image.png"
+    image: "/services/visualization_image.webp"
   },
   {
     title: {
@@ -242,7 +242,7 @@ export const SERVICES: Service[] = [
       [Language.EN]: "Material → Movement → Animation",
       [Language.TR]: "Materyal → Hareket → Animasyon"
     },
-    image: "/services/motion.png"
+    image: "/services/motion.webp"
   },
   {
     title: {
@@ -253,7 +253,7 @@ export const SERVICES: Service[] = [
       [Language.EN]: "Concept → Narrative → Experience",
       [Language.TR]: "Konsept → Hikaye → Deneyim"
     },
-    image: "/services/process.png"
+    image: "/services/process.webp"
   }
 ];
 

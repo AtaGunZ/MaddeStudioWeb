@@ -318,8 +318,11 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
         const live = there && t - it.since >= SETTLE;
         if (there && !live) soon = true;
         if (el instanceof HTMLVideoElement) {
-          if (live && el.paused) el.play().catch(() => {});
+          if (live && el.paused) { if (!el.getAttribute('src')) el.src = it.m.src; el.play().catch(() => {}); }
           else if (!live && !el.paused) el.pause();
+          // a film gone wholly out of view lets go of what it had loaded and shows its still again, so the films
+          // already watched do not pile up in memory
+          if (!live && seen <= 0 && it.m.still && (el.readyState > 0 || el.networkState === el.NETWORK_LOADING)) { el.style.opacity = ''; el.removeAttribute('src'); el.load(); }
         } else if (live && !it.on) { it.on = true; el.src = it.m.src; }
         else if (it.on && it.m.still && (seen <= 0 || viewing.current)) { it.on = false; el.src = it.m.still; }
       }
