@@ -124,12 +124,21 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
 
     // the works of each part: small grey copies (scripts/works_strip.py), asked for when the part is first hovered
     const shots: HTMLImageElement[][] = [];
+    // a red and a blue copy of each, made once, for the colour that splits off where the strip comes loose
+    const tints = new Map<HTMLImageElement, HTMLCanvasElement[]>();
+    const tint = (im: HTMLImageElement, col: string) => {
+      const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+      const x = c.getContext('2d')!;
+      x.drawImage(im, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height);
+      x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0);
+      return c;
+    };
     const load = (pi: number) => {
       if (shots[pi]) return;
       const got: HTMLImageElement[] = shots[pi] = [];
       for (const src of live.current.parts[pi]?.images ?? []) {
         const im = new Image(); im.src = src;
-        im.decode().then(() => got.push(im), () => {});
+        im.decode().then(() => { tints.set(im, [tint(im, '#FF2020'), tint(im, '#2430FF')]); got.push(im); }, () => {});
       }
     };
 
@@ -262,16 +271,20 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
 
       // behind a hovered word its works flow out along the corridor like frames of film carried by the light:
       // each frame is set along the ray (as the letters are), grows as it moves away from the sun, keeps its picture
-      // all the way out, and the strip never restarts, so the next hover shows other works
+      // all the way out, and the strip never restarts, so the next hover shows other works. Near the edge of the page
+      // the last frames come loose like a ribbon: they stretch outwards, ripple across, and their colour splits. All of
+      // it stays inside the corridor; only those last two or three frames are cut into a few bands to ripple.
       cor.forEach((c, ci) => {
         const hv = hovT[ci].v(t) * (1 - ex(0)), list = shots[c.part];
         if (hv <= 0.01 || !list?.length) return;
-        const E = edge[ci] * D2R, rOut = Lmax;   // on past the word, under the bar, off the page
-        const a0 = c.a * D2R - E, a1 = c.a * D2R + E;
+        const E = edge[ci] * D2R, th = c.a * D2R, ca = Math.cos(th), sa = Math.sin(th);
+        const exitR = Math.min(ca > 1e-3 ? (W - cx) / ca : 1e9, sa > 1e-3 ? cy / sa : 1e9);   // where the ray leaves the page
+        const rOut = Math.min(Lmax, exitR + 40), Z = Math.max(80, 0.45 * (exitR - R0)), tw = reduce ? 0 : t;
+        const a0 = th - E, a1 = th + E, alpha = hv * SHOW_A * (L.dark ? 1 : 0.7);
         ctx.save();
-        ctx.globalAlpha = hv * SHOW_A * (L.dark ? 1 : 0.7);
+        ctx.globalAlpha = alpha;
         ctx.beginPath(); ctx.arc(cx, cy, R0, -a1, -a0); ctx.arc(cx, cy, rOut, -a0, -a1, true); ctx.closePath(); ctx.clip();
-        ctx.translate(cx, cy); ctx.rotate(-c.a * D2R);                      // x runs out along the corridor
+        ctx.translate(cx, cy); ctx.rotate(-th);                             // x runs out along the corridor
         const D = Math.log(1 + FRAME_L) + FRAME_GAP, flow = (reduce ? 0 : t * FLOW) / D;
         const step = Math.floor(flow), r00 = Math.log(R0) - D + (flow - step) * D;
         for (let k = 0; Math.exp(r00 + k * D) < rOut; k++) {
@@ -279,7 +292,22 @@ export const WorksLight: React.FC<Props> = ({ parts, dark, onSelect, ariaLabel }
           const im = list[((k - step + ci * 3) % list.length + list.length) % list.length];
           const want = len / h, have = im.width / im.height;                  // cover the frame
           const sw = have > want ? im.height * want : im.width, sh = have > want ? im.height : im.width / want;
-          ctx.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, r, -h / 2, len, h);
+          const sx0 = (im.width - sw) / 2, sy0 = (im.height - sh) / 2;
+          const v = c01((r + len * 0.5 - (exitR - Z)) / Z), u = v * v * (3 - 2 * v);   // how loose this frame is
+          if (u < 0.02) { ctx.drawImage(im, sx0, sy0, sw, sh, r, -h / 2, len, h); continue; }
+          const N = 10, bh = h / N, sbh = sh / N, L2 = len * (1 + 0.5 * u), tn = tints.get(im);
+          const d = 7 * u, ga = ctx.globalAlpha;
+          for (let j = 0; j < N; j++) {
+            const yy = -h / 2 + j * bh, w = Math.sin((j + 0.5) / N * Math.PI * 1.7 + tw * 1.3 + k * 0.9);
+            const dx = u * len * 0.16 * w;                                    // the ripple across the frame
+            ctx.drawImage(im, sx0, sy0 + j * sbh, sw, sbh, r + dx, yy, L2, bh + 1);
+            if (tn && u > 0.15) {
+              ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = ga * 0.4 * u;
+              ctx.drawImage(tn[0], sx0, sy0 + j * sbh, sw, sbh, r + dx + d, yy, L2, bh + 1);
+              ctx.drawImage(tn[1], sx0, sy0 + j * sbh, sw, sbh, r + dx - d, yy, L2, bh + 1);
+              ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = ga;
+            }
+          }
         }
         // depth: right at the foot of the sun the frames come out of shadow
         ctx.globalAlpha = hv;
