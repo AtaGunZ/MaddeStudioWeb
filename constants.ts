@@ -5986,10 +5986,10 @@ export const TEAM: TeamMember[] = [
   {
     id: 'doruk',
     name: 'Doruk Teker',
-    role: { [Language.EN]: 'Co-Founder', [Language.TR]: 'Kurucu Ortak' },
+    role: { [Language.EN]: 'Creative Director', [Language.TR]: 'Creative Director' },
     bio: {
-      [Language.EN]: "Creative Director, Co-Founder",
-      [Language.TR]: "Creative Director, Co-Founder"
+      [Language.EN]: "Creative Director",
+      [Language.TR]: "Creative Director"
     },
     image: '/team/doruk.jpg',
     isLead: true
@@ -5997,10 +5997,10 @@ export const TEAM: TeamMember[] = [
   {
     id: 'nebil',
     name: 'Nebil Erşan Elcenabi',
-    role: { [Language.EN]: 'Co-Founder', [Language.TR]: 'Kurucu Ortak' },
+    role: { [Language.EN]: 'Creative Operations', [Language.TR]: 'Creative Operations' },
     bio: {
-      [Language.EN]: "Creative Operations, Co-Founder",
-      [Language.TR]: "Creative Operations, Co-Founder"
+      [Language.EN]: "Creative Operations",
+      [Language.TR]: "Creative Operations"
     },
     image: '/team/nebil.jpg',
     isLead: true
@@ -6010,8 +6010,8 @@ export const TEAM: TeamMember[] = [
     name: 'Yusuf İhlamur',
     role: { [Language.EN]: 'Partner', [Language.TR]: 'Ortak' },
     bio: {
-      [Language.EN]: "Executive Director, Co-Founder",
-      [Language.TR]: "Executive Director, Co-Founder"
+      [Language.EN]: "Executive Director",
+      [Language.TR]: "Executive Director"
     },
     image: '/team/yusuf.jpg',
     isLead: true
