@@ -58,7 +58,7 @@ export const CustomCursor: React.FC = () => {
     }, [cursorX, cursorY, isTouchDevice]);
 
     // while a page loads the square turns gently: a quarter turn that eases in and out, a short rest, again,
-    // and once the page is there it finishes the turn it is on (a quarter turn leaves the square as it was).
+    // and once the page is there it finishes the turn it is on and stands upright again.
     // Loading: the opening loader on the first visit, and after moving to another page until the page has
     // faded in and the pictures in view have arrived (at most 4 s).
     const ready = useIntroReady();
@@ -96,6 +96,11 @@ export const CustomCursor: React.FC = () => {
                 if (!busy.current) break;
                 await new Promise(r => setTimeout(r, 200));
             }
+            // a quarter turn leaves the square as it was but not the logo's ball: back to upright. Unseen while
+            // the ball is closed; while it is open, the square turns on to a full turn instead.
+            while (Math.round(rotate.get()) % 360 !== 0 && onLinkRef.current)
+                await animate(rotate, rotate.get() + 90, { duration: 0.9, ease: [0.65, 0, 0.35, 1] });
+            rotate.set(0);
             turning.current = false;
         })();
     }, [ready, pageLoading, rotate, isTouchDevice]);
