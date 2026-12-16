@@ -140,6 +140,10 @@ const IMG: React.CSSProperties = {
   filter: 'grayscale(calc(1 - var(--f, 0)))',
   transform: 'scale(calc(1.05 - 0.05 * var(--f, 0)))',
 };
+// on a touch screen only the dimming: the grey and the slight zoom have every picture drawn again each frame, which
+// a phone cannot keep up with while the page moves
+const TOUCH = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+const LOOK: React.CSSProperties = TOUCH ? { opacity: IMG.opacity } : IMG;
 const MONO = 'font-mono text-[10px] md:text-[11px] uppercase tracking-widest';
 
 export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) => {
@@ -178,9 +182,14 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
 
   // the bands' measures, from the page size and what each work has to show
   useLayoutEffect(() => {
+    let size = '';
     const measure = () => {
       const st = stageRef.current; if (!st) return;
       const vw = st.clientWidth, vh = st.clientHeight, narrow = vw < 768;
+      // a phone's address bar coming and going while it scrolls also counts as a resize, without changing the page's
+      // size here (100svh): only a real change lays the bands out again, not every one of those
+      if (`${vw}x${vh}` === size) return;
+      size = `${vw}x${vh}`;
       const top = narrow ? 76 : 100, rail = narrow ? 48 : 60, pad = narrow ? 16 : 28;
       const H = vh - top - rail, a = Math.round(H * BANDS[0]), b = Math.round(H * BANDS[1]), c = H - a - b;
       const ww = wordWidth(word);
@@ -284,11 +293,20 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
       // only when its work is the one being looked at, not while the page is scrolled past it, and few run at once
       const t = performance.now();
       let soon = false;
+      const seenOf = (it: typeof moving[number]) => {
+        const s = bx[it.band] + lefts[it.col] + it.x;
+        return (Math.min(s + it.w, vw) - Math.max(s, 0)) / it.w;
+      };
+      // on a phone, one film at a time: the one most in view
+      let one = '';
+      if (vw < 768) {
+        let most = 0.5;
+        for (const it of moving) if (it.m.film && it.col === col) { const v = seenOf(it); if (v > most) { most = v; one = it.key; } }
+      }
       for (const it of moving) {
         const el = liveRefs.current[it.key]; if (!el) continue;
-        const s = bx[it.band] + lefts[it.col] + it.x;
-        const seen = (Math.min(s + it.w, vw) - Math.max(s, 0)) / it.w;
-        const there = !reduce && !viewing.current && it.col === col && seen > 0.5;
+        const seen = seenOf(it);
+        const there = !reduce && !viewing.current && it.col === col && seen > 0.5 && (!one || !it.m.film || it.key === one);
         it.since = there ? it.since || t : 0;
         const live = there && t - it.since >= SETTLE;
         if (there && !live) soon = true;
@@ -466,7 +484,7 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
         className="group/m absolute overflow-hidden bg-madde-black/5 dark:bg-white/5"
         style={{ left: x, top: INSET, width: w, height: h }}
         aria-label={`${p.title} — ${m.film ? 'film' : (en ? 'picture' : 'görsel')} ${i + 1}`}>
-        <span className="absolute inset-0" style={IMG}>
+        <span className="absolute inset-0" style={LOOK}>
           {(m.still || !m.film) && (
             <img ref={m.moves ? el => { liveRefs.current[`${col}:${i}`] = el; } : undefined} src={m.still ?? m.src} alt=""
               loading="lazy" decoding="async" onLoad={shown} className={look} />
@@ -504,11 +522,11 @@ export const WorkBands: React.FC<Props> = ({ part, parts, projects, language }) 
           {col > 0 && <div className="absolute inset-0 bg-madde-black dark:bg-white pointer-events-none" style={{ opacity: 'calc(0.045 * var(--f, 0))' }} />}
           {col > 0 && (
             <motion.div className={`absolute left-0 top-0 bottom-0 w-px origin-top ${line}`}
-              initial={reduce ? false : { scaleY: 0 }} animate={{ scaleY: 1 }}
+              initial={reduce || col > 1 ? false : { scaleY: 0 }} animate={{ scaleY: 1 }}
               transition={{ duration: 0.7, delay: 0.55 + Math.min(col, 4) * 0.06 + band * 0.05, ease: EASE }} />
           )}
           <motion.div className="relative h-full"
-            initial={reduce || (col === 0 && band === 0) ? false : { clipPath: 'inset(0 100% 0 0)' }}
+            initial={reduce || (col === 0 && band === 0) || col > 1 ? false : { clipPath: 'inset(0 100% 0 0)' }}
             animate={{ clipPath: 'inset(0 0% 0 0)' }}
             transition={{ duration: 0.9, delay: col === 0 ? landed + band * 0.08 : 0.75 + Math.min(col, 4) * 0.09 + band * 0.06, ease: EASE }}>
             {col === 0 ? head(band) : band === 1 ? words(col) : frames(col, band as 0 | 2)}
