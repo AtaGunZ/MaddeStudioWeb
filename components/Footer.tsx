@@ -59,7 +59,7 @@ export const Footer: React.FC = () => {
 
         <div className="flex justify-between items-end pt-8 border-t border-black/5 dark:border-white/5 mx-8 md:mx-16">
           <div className="text-[10px] md:text-xs uppercase tracking-[0.3em] text-madde-gray">
-            Madde Studio © {new Date().getFullYear()} All rights reserved.
+            <span lang="en">Madde Studio</span> © {new Date().getFullYear()} {TEXTS.footer.rights[language]}
           </div>
 
           <button

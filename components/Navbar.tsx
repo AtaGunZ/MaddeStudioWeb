@@ -131,7 +131,7 @@ export const Navbar: React.FC = () => {
             </div>
 
             {/* Mobile Hamburger */}
-            <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="md:hidden z-50 p-2 text-madde-black dark:text-madde-white">
+            <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={language === Language.EN ? 'Menu' : 'Menü'} aria-expanded={isMobileMenuOpen} className="md:hidden z-50 p-2 text-madde-black dark:text-madde-white">
               <div className="w-6 h-5 flex flex-col justify-between">
                 <motion.span animate={{ rotate: isMobileMenuOpen ? 45 : 0, y: isMobileMenuOpen ? 9 : 0 }} className="w-full h-0.5 bg-current transform origin-center transition-transform" />
                 <motion.span animate={{ opacity: isMobileMenuOpen ? 0 : 1 }} className="w-full h-0.5 bg-current transition-opacity" />
