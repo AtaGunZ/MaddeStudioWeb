@@ -2,8 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import { defineConfig, loadEnv, Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import { FRAGMENTS, PROJECTS } from './constants';
-import { Language } from './types';
+import { FRAGMENTS, PROJECTS, TEXTS } from './constants';
+import { Language, WorkPart } from './types';
 
 const SITE = 'https://' + fs.readFileSync(path.resolve(__dirname, 'public/CNAME'), 'utf8').trim();
 
@@ -12,7 +12,8 @@ const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;
 // Link previews (WhatsApp, LinkedIn, Slack…) don't run JavaScript, and on GitHub Pages
 // a deep link like /works/<id> is otherwise a 404 that redirects to the SPA. So each
 // project and fragment gets its own HTML copy with page-specific title, description
-// and image; GitHub Pages serves works/<id>.html for /works/<id>.
+// and image; GitHub Pages serves works/<id>.html for /works/<id>. The fixed routes of App.tsx
+// (/works and its parts, /fragments, /contact, /studio) are listed by hand below: a new one goes there too.
 function socialPreviews(): Plugin {
   let outDir = 'dist';
   return {
@@ -26,7 +27,37 @@ function socialPreviews(): Plugin {
       const ogImage = (kind: string, id: string, fallback: string) =>
         fs.existsSync(path.resolve(__dirname, `public/og/${kind}/${id}.jpg`)) ? `${SITE}/og/${kind}/${id}.jpg` : SITE + fallback;
 
-      const pages = [
+      const works = (part: WorkPart) => PROJECTS.filter(p => p.part === part).map(p => p.title).join(' · ');
+      const nav = (key: 'works' | 'fragments' | 'contact') => `${TEXTS.navigation[key][Language.EN]} | Madde Studio`;
+
+      const pages: { route: string; title: string; description: string; image: string; type?: string; folder?: boolean }[] = [
+        {
+          route: 'works', folder: true, type: 'website', title: nav('works'),
+          description: 'Works by Madde Studio in three parts: interactive, product and form.',
+          image: `${SITE}/og/pages/works.jpg`,
+        },
+        ...(['interactive', 'product', 'form'] as const).map(part => ({
+          route: `works/${part}`, type: 'website',
+          title: `${part[0].toUpperCase() + part.slice(1)} | Madde Studio`,
+          description: `${part[0].toUpperCase() + part.slice(1)} works by Madde Studio: ${works(part)}`,
+          image: `${SITE}/og/pages/${part}.jpg`,
+        })),
+        {
+          route: 'fragments', folder: true, type: 'website', title: nav('fragments'),
+          description: `Fragments by Madde Studio: ${FRAGMENTS.map(f => f.title[Language.EN]).join(' · ')}`,
+          image: `${SITE}/og/pages/fragments.jpg`,
+        },
+        {
+          route: 'contact', type: 'website', title: nav('contact'),
+          description: `${TEXTS.contact.title[Language.EN]} ${TEXTS.contact.mail}`,
+          image: `${SITE}/og/default.jpg`,
+        },
+        // an old address: the app sends it on to the home page's philosophy
+        {
+          route: 'studio', type: 'website', title: 'MaddeStudio | Ideas Made Material',
+          description: TEXTS.manifesto.p3[Language.EN],
+          image: `${SITE}/og/default.jpg`,
+        },
         ...PROJECTS.map(p => ({
           route: `works/${p.id}`,
           title: `${p.title} | Madde Studio`,
@@ -46,7 +77,7 @@ function socialPreviews(): Plugin {
         const description = escapeAttr(page.description);
         const social = [
           '<meta property="og:site_name" content="Madde Studio" />',
-          '<meta property="og:type" content="article" />',
+          `<meta property="og:type" content="${page.type ?? 'article'}" />`,
           `<meta property="og:url" content="${SITE}/${page.route}" />`,
           `<meta property="og:title" content="${title}" />`,
           `<meta property="og:description" content="${description}" />`,
@@ -59,9 +90,14 @@ function socialPreviews(): Plugin {
           .replace(/<title>[\s\S]*?<\/title>/, `<title>${title}</title>`)
           .replace(/<meta name="description"[\s\S]*?\/>/, `<meta name="description" content="${description}" />`)
           .replace(/<!-- social:start[\s\S]*?<!-- social:end -->/, social);
-        const file = path.join(outDir, `${page.route}.html`);
-        fs.mkdirSync(path.dirname(file), { recursive: true });
-        fs.writeFileSync(file, html);
+        // works/ and fragments/ are folders as well, and GitHub Pages sends /works on to /works/:
+        // those two pages are written both ways, so either address finds its file
+        const files = [`${page.route}.html`, ...(page.folder ? [`${page.route}/index.html`] : [])];
+        for (const name of files) {
+          const file = path.join(outDir, name);
+          fs.mkdirSync(path.dirname(file), { recursive: true });
+          fs.writeFileSync(file, html);
+        }
       }
     },
   };

@@ -1,12 +1,13 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Language, WorkPart } from '../types';
-import { PROJECTS } from '../constants';
+import { PROJECTS, TEXTS } from '../constants';
 import { useNavigate } from 'react-router-dom';
 import { WorkBands } from './WorkBands';
 import { WorksLight } from './WorksLight';
 import { STRIP } from './worksStrip';
 import { useApp } from '../contexts/AppContext';
+import { usePageTitle } from './usePageTitle';
 
 interface WorksPageProps {
   language: Language;
@@ -27,6 +28,7 @@ export const WorksPage: React.FC<WorksPageProps> = ({ language, part: partId }) 
   const navigate = useNavigate();
   const { darkMode } = useApp();
   const part = PARTS.find(p => p.id === partId);
+  usePageTitle(part ? part.id[0].toUpperCase() + part.id.slice(1) : TEXTS.navigation.works[language]);
 
   if (!part) {
     return (

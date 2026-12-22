@@ -3,6 +3,7 @@ import { FRAGMENTS, TEXTS } from '../constants';
 import { Language } from '../types';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
+import { usePageTitle } from './usePageTitle';
 
 interface FragmentsProps {
   language: Language;
@@ -10,6 +11,7 @@ interface FragmentsProps {
 
 export const Fragments: React.FC<FragmentsProps> = ({ language }) => {
   const navigate = useNavigate();
+  usePageTitle(TEXTS.navigation.fragments[language]);
 
   return (
     <motion.section

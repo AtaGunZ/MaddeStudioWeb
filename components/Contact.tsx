@@ -2,12 +2,14 @@ import React from 'react';
 import { TEXTS } from '../constants';
 import { Language } from '../types';
 import { motion } from 'framer-motion';
+import { usePageTitle } from './usePageTitle';
 
 interface ContactProps {
   language: Language;
 }
 
 export const Contact: React.FC<ContactProps> = ({ language }) => {
+  usePageTitle(TEXTS.navigation.contact[language]);
   return (
     <motion.section
       initial={{ opacity: 0 }}
