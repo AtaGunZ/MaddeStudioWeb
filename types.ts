@@ -72,6 +72,7 @@ export interface Fragment {
   image: string;
   content?: ContentText;
   blocks?: FragmentBlock[];
+  loadBlocks?: () => Promise<FragmentBlock[]>; // instead of blocks, for a long text: fetched when its page opens
 }
 
 export interface Client {

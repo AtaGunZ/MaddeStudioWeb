@@ -10,6 +10,9 @@ interface FragmentDetailProps {
     language: Language;
 }
 
+// long texts that have been fetched, by fragment id
+const loaded = new Map<string, FragmentBlock[]>();
+
 export const FragmentDetail: React.FC<FragmentDetailProps> = ({ language }) => {
     const { fragmentId } = useParams<{ fragmentId: string }>();
 
@@ -17,8 +20,24 @@ export const FragmentDetail: React.FC<FragmentDetailProps> = ({ language }) => {
     const fragment = FRAGMENTS.find(f => f.id === fragmentId);
     usePageTitle(fragment?.title[language]);
 
+    // A long text comes in its own file. If that file is gone (the site was published again while this tab was
+    // open), the page is reloaded once to get the current one
+    const [, setLoadedId] = useState<string | null>(null);
+    const blocks = fragment?.blocks ?? loaded.get(fragment?.id ?? '');
+    const waiting = !!fragment?.loadBlocks && !blocks;
+    useEffect(() => {
+        if (!waiting || !fragment?.loadBlocks) return;
+        let gone = false;
+        const flag = `reloaded:${fragment.id}`;
+        fragment.loadBlocks().then(
+            b => { loaded.set(fragment.id, b); sessionStorage.removeItem(flag); if (!gone) setLoadedId(fragment.id); },
+            () => { if (!gone && !sessionStorage.getItem(flag)) { sessionStorage.setItem(flag, '1'); window.location.reload(); } }
+        );
+        return () => { gone = true; };
+    }, [fragment, waiting]);
+
     // Table of contents: built from heading blocks, active item follows the scroll
-    const headings = (fragment?.blocks ?? []).filter(
+    const headings = (blocks ?? []).filter(
         (b): b is Extract<FragmentBlock, { kind: 'heading' }> => b.kind === 'heading'
     );
     const hasToc = headings.length > 0;
@@ -67,7 +86,7 @@ export const FragmentDetail: React.FC<FragmentDetailProps> = ({ language }) => {
 
     // Lightbox: every zoomable image on the page, in reading order
     const shots: { src: string; label?: string; caption?: string }[] = [];
-    for (const b of fragment?.blocks ?? []) {
+    for (const b of blocks ?? []) {
         if (b.kind === 'figure') shots.push({ src: b.src[language], caption: b.caption?.[language] });
         if (b.kind === 'cards') for (const c of b.items) {
             if (c.media.type === 'image') shots.push({ src: c.media.src, label: c.label[language], caption: c.caption?.[language] });
@@ -97,6 +116,7 @@ export const FragmentDetail: React.FC<FragmentDetailProps> = ({ language }) => {
     const step = (d: number) => (e: React.MouseEvent) => { e.stopPropagation(); setLb(i => (i === null ? i : (i + d + shots.length) % shots.length)); };
 
     if (!fragment) return null;
+    if (waiting) return <div className="min-h-screen" />;
 
     // [label](https://...) becomes a link; everything else stays plain text
     const inline = (txt: string) => {
@@ -393,10 +413,10 @@ export const FragmentDetail: React.FC<FragmentDetailProps> = ({ language }) => {
                 )}
 
                 {/* Rich blocks */}
-                {fragment.blocks?.map((block, i) => renderBlock(block, i))}
+                {blocks?.map((block, i) => renderBlock(block, i))}
 
                 {/* Fallback: legacy single-content fragments */}
-                {!fragment.blocks && fragment.content?.[language] && (
+                {!blocks && fragment.content?.[language] && (
                     <p className="text-base md:text-lg leading-[1.9] text-madde-gray dark:text-gray-300 font-light">
                         {fragment.content[language]}
                     </p>
