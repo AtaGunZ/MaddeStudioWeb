@@ -90,8 +90,8 @@ function socialPreviews(): Plugin {
           .replace(/<title>[\s\S]*?<\/title>/, `<title>${title}</title>`)
           .replace(/<meta name="description"[\s\S]*?\/>/, `<meta name="description" content="${description}" />`)
           .replace(/<!-- social:start[\s\S]*?<!-- social:end -->/, social);
-        // works/ and fragments/ are folders as well, and GitHub Pages sends /works on to /works/:
-        // those two pages are written both ways, so either address finds its file
+        // works/ and fragments/ are folders as well: those two pages are written both ways, so /works
+        // (works.html) and /works/ (works/index.html) both answer 200 on GitHub Pages
         const files = [`${page.route}.html`, ...(page.folder ? [`${page.route}/index.html`] : [])];
         for (const name of files) {
           const file = path.join(outDir, name);
@@ -99,6 +99,17 @@ function socialPreviews(): Plugin {
           fs.writeFileSync(file, html);
         }
       }
+
+      // for search engines: every page above but the old /studio address
+      const routes = pages.filter(p => p.route !== 'studio').map(p => p.route);
+      fs.writeFileSync(path.join(outDir, 'sitemap.xml'), [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        ...['', ...routes].map(r => `  <url><loc>${SITE}/${r}</loc></url>`),
+        '</urlset>',
+        '',
+      ].join('\n'));
+      fs.writeFileSync(path.join(outDir, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
     },
   };
 }
