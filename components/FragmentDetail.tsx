@@ -163,7 +163,7 @@ export const FragmentDetail: React.FC<FragmentDetailProps> = ({ language }) => {
                                                     <span className="shrink-0 min-w-[2.75rem] font-mono text-xs md:text-[13px] pt-[0.4em] text-madde-black dark:text-madde-white tabular-nums">
                                                         {m[1].replace(/\s*(and|ve|&)\s*/, '–')}
                                                     </span>
-                                                    <span>{inline(m[2])}</span>
+                                                    <span className="min-w-0">{inline(m[2])}</span>
                                                 </li>
                                             );
                                         })}
@@ -376,7 +376,7 @@ export const FragmentDetail: React.FC<FragmentDetailProps> = ({ language }) => {
 
     return (
         <motion.article
-            className="min-h-screen bg-madde-paper dark:bg-madde-black text-madde-black dark:text-madde-white pt-32 md:pt-48 pb-24 px-6 md:px-12"
+            className="min-h-screen break-words bg-madde-paper dark:bg-madde-black text-madde-black dark:text-madde-white pt-32 md:pt-48 pb-24 px-6 md:px-12"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: 0.5 } }}
