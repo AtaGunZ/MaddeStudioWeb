@@ -2,7 +2,8 @@
 export default {
   content: [
     "./index.html",
-    "./**/*.{js,ts,jsx,tsx}",
+    "./*.{ts,tsx}",
+    "./{components,contexts}/**/*.{ts,tsx}",
   ],
   darkMode: 'class',
   theme: {
